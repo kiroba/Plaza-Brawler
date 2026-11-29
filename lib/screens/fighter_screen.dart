@@ -904,7 +904,9 @@ class _SpecialPadState extends State<SpecialPad>
   }
 
   void _set(bool down) {
-    if (down == _down) return;
+    // The pad can vanish mid-press (meter spent); a late pointer-up must not
+    // touch a disposed state. dispose() already released the bit.
+    if (!mounted || down == _down) return;
     setState(() => _down = down);
     if (down) {
       widget.input.press(FighterIntent.special);
