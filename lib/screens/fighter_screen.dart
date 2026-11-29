@@ -24,6 +24,7 @@ import '../game/gamepad_input.dart';
 import '../game/hit_feel.dart';
 import '../game/input.dart';
 import '../game/match_engine.dart';
+import '../game/moves.dart';
 import '../game/specials.dart';
 import '../input/gamepad_bridge.dart';
 import '../net/omni_node.dart';
@@ -98,6 +99,10 @@ class _FighterScreenState extends State<FighterScreen>
   late final GamepadBridge _padBridge = GamepadBridge(_pad);
   final FocusNode _focus = FocusNode();
   late MatchEngine _engine;
+
+  /// The fighter this screen's touch pad drives (P2 for a PvP guest).
+  FighterState get _localFighter =>
+      _cfg.localSide == 1 ? _engine.p2 : _engine.p1;
   late FightConfig _cfg;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -506,7 +511,11 @@ class _FighterScreenState extends State<FighterScreen>
                         left: 8,
                         right: 8,
                         bottom: 8,
-                        child: _TouchPad(input: _touch, compact: compact),
+                        child: FightTouchPad(
+                          input: _touch,
+                          compact: compact,
+                          specialReady: _localFighter.meter >= Moves.meterMax,
+                        ),
                       ),
                     if (_engine.phase == MatchPhase.intro && !_cfg.attract)
                       _Banner(text: 'ROUND ${_engine.round}'),
@@ -721,22 +730,38 @@ class _SideBars extends StatelessWidget {
   }
 }
 
-/// Directional stick bottom left, actions bottom right: the four attacks
-/// in a 2x2 (HP HK / LP LK) with block, throw and special along the edge. Each attack pad is >= 56 dp;
-/// the stick is a 168 dp circle (144 dp on short screens) with a 64 dp thumb.
-class _TouchPad extends StatelessWidget {
+/// In-fight touch controls (Nov 28, 2026 — Kiro's post-playtest button fix).
+/// Left: Block and Throw sit over the directional stick. Right: the four basic
+/// attacks stay in their 2x2 (HP HK / LP LK) at exactly the spot they held
+/// before (the old B / T / S row under them is kept as empty space, so the 2x2
+/// does not move), and SPECIAL sits over the attacks, shown only while the
+/// local fighter's meter is full. The engine already refuses a special below
+/// a full meter, so hiding the button changes what the player sees, not the
+/// rules. Each pad is >= 56 dp; the stick is a 168 dp circle (144 dp on short
+/// screens) with a 64 dp thumb.
+@visibleForTesting
+class FightTouchPad extends StatelessWidget {
   final TouchInput input;
   final bool compact;
-  const _TouchPad({required this.input, required this.compact});
+
+  /// True while the local fighter's meter is full: shows SPECIAL.
+  final bool specialReady;
+  const FightTouchPad({
+    super.key,
+    required this.input,
+    required this.compact,
+    required this.specialReady,
+  });
+
+  static const double padSize = 56;
+  static const double gap = 6;
 
   @override
   Widget build(BuildContext context) {
-    const s = 56.0;
+    const s = padSize;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        _DpadStick(input: input, size: compact ? 144 : 168),
-        const Spacer(),
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -744,14 +769,55 @@ class _TouchPad extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _Pad(
+                  key: const ValueKey('pad-block'),
+                  label: 'B',
+                  flag: FighterIntent.block,
+                  input: input,
+                  size: s,
+                  color: Colors.blueGrey,
+                ),
+                const SizedBox(width: gap),
+                _Pad(
+                  key: const ValueKey('pad-throw'),
+                  label: 'T',
+                  flag: FighterIntent.throwBtn,
+                  input: input,
+                  size: s,
+                  color: Colors.purple,
+                ),
+              ],
+            ),
+            const SizedBox(height: gap),
+            _DpadStick(input: input, size: compact ? 144 : 168),
+          ],
+        ),
+        const Spacer(),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (specialReady) ...[
+              SpecialPad(
+                key: const ValueKey('pad-special'),
+                input: input,
+                width: s * 2 + gap,
+                height: s,
+              ),
+              const SizedBox(height: gap),
+            ],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Pad(
+                  key: const ValueKey('pad-hp'),
                   label: 'HP',
                   flag: FighterIntent.hp,
                   input: input,
                   size: s,
                   color: BrawlerColors.cyan,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: gap),
                 _Pad(
+                  key: const ValueKey('pad-hk'),
                   label: 'HK',
                   flag: FighterIntent.hk,
                   input: input,
@@ -760,19 +826,21 @@ class _TouchPad extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: gap),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _Pad(
+                  key: const ValueKey('pad-lp'),
                   label: 'LP',
                   flag: FighterIntent.lp,
                   input: input,
                   size: s,
                   color: Colors.tealAccent,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: gap),
                 _Pad(
+                  key: const ValueKey('pad-lk'),
                   label: 'LK',
                   flag: FighterIntent.lk,
                   input: input,
@@ -781,40 +849,223 @@ class _TouchPad extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Pad(
-                  label: 'B',
-                  flag: FighterIntent.block,
-                  input: input,
-                  size: s,
-                  color: Colors.blueGrey,
-                ),
-                const SizedBox(width: 6),
-                _Pad(
-                  label: 'T',
-                  flag: FighterIntent.throwBtn,
-                  input: input,
-                  size: s,
-                  color: Colors.purple,
-                ),
-                const SizedBox(width: 6),
-                _Pad(
-                  label: 'S',
-                  flag: FighterIntent.special,
-                  input: input,
-                  size: s,
-                  color: BrawlerColors.gold,
-                ),
-              ],
-            ),
+            // Where the old B / T / S row was: kept empty so HP HK / LP LK
+            // stay exactly where they were.
+            const SizedBox(height: gap + s),
           ],
         ),
       ],
     );
   }
+}
+
+/// The SPECIAL button: appears only on a full meter. It pops in with an
+/// elastic scale and a haptic bump, then pulses a gold glow, spins a sweep
+/// ring around its edge, orbits sparks, and runs a shimmer across the word
+/// SPECIAL. Pressing it sends FighterIntent.special through TouchInput like
+/// every other pad; if it vanishes while held (meter spent), dispose releases
+/// the flag.
+@visibleForTesting
+class SpecialPad extends StatefulWidget {
+  final TouchInput input;
+  final double width;
+  final double height;
+  const SpecialPad({
+    super.key,
+    required this.input,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  State<SpecialPad> createState() => _SpecialPadState();
+}
+
+class _SpecialPadState extends State<SpecialPad>
+    with TickerProviderStateMixin {
+  bool _down = false;
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+  late final AnimationController _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  )..forward();
+  late final Animation<double> _enterScale = CurvedAnimation(
+    parent: _enter,
+    curve: Curves.elasticOut,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    HapticFeedback.heavyImpact();
+  }
+
+  void _set(bool down) {
+    // The pad can vanish mid-press (meter spent); a late pointer-up must not
+    // touch a disposed state. dispose() already released the bit.
+    if (!mounted || down == _down) return;
+    setState(() => _down = down);
+    if (down) {
+      widget.input.press(FighterIntent.special);
+    } else {
+      widget.input.release(FighterIntent.special);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_down) widget.input.release(FighterIntent.special);
+    _loop.dispose();
+    _enter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_loop, _enter]),
+        builder: (context, _) {
+          final t = _loop.value;
+          final pulse = 0.5 + 0.5 * sin(t * 2 * pi * 2);
+          final scale = (0.4 + 0.6 * _enterScale.value) * (_down ? 0.94 : 1.0);
+          return Transform.scale(
+            scale: scale,
+            child: SizedBox(
+              width: widget.width,
+              height: widget.height,
+              child: CustomPaint(
+                painter: _SpecialFxPainter(t: t, pulse: pulse, down: _down),
+                child: Center(
+                  child: ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (rect) => LinearGradient(
+                      begin: Alignment(-1.0 + 3.0 * t - 1.0, 0),
+                      end: Alignment(-1.0 + 3.0 * t, 0),
+                      colors: const [
+                        Colors.white,
+                        Color(0xFFFFF59D),
+                        Colors.white,
+                      ],
+                      stops: const [0.0, 0.5, 1.0],
+                      tileMode: TileMode.clamp,
+                    ).createShader(rect),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          'SPECIAL',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
+                            shadows: [
+                              Shadow(color: Color(0xFFFF6F00), blurRadius: 8),
+                              Shadow(color: Colors.black87, blurRadius: 3),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Glow, gradient fill, spinning sweep ring and orbiting sparks for SPECIAL.
+class _SpecialFxPainter extends CustomPainter {
+  final double t;
+  final double pulse;
+  final bool down;
+  const _SpecialFxPainter({
+    required this.t,
+    required this.pulse,
+    required this.down,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = Radius.circular(size.height / 2);
+    final pill = RRect.fromRectAndRadius(rect, r);
+
+    // Pulsing outer glow.
+    canvas.drawRRect(
+      pill.inflate(3 + 5 * pulse),
+      Paint()
+        ..color = BrawlerColors.gold.withValues(alpha: 0.25 + 0.35 * pulse)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 + 8 * pulse),
+    );
+
+    // Hot gradient fill, brighter while held.
+    canvas.drawRRect(
+      pill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFFFFE082).withValues(alpha: down ? 0.95 : 0.75),
+            const Color(0xFFFF8F00).withValues(alpha: down ? 0.95 : 0.8),
+            const Color(0xFFD84315).withValues(alpha: down ? 0.95 : 0.8),
+          ],
+        ).createShader(rect),
+    );
+
+    // Spinning sweep ring around the edge.
+    canvas.drawRRect(
+      pill.deflate(1.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..shader = SweepGradient(
+          transform: GradientRotation(t * 2 * pi),
+          colors: const [
+            Colors.white,
+            BrawlerColors.gold,
+            Color(0xFFFF6F00),
+            BrawlerColors.gold,
+            Colors.white,
+          ],
+        ).createShader(rect),
+    );
+
+    // Sparks orbiting the pill.
+    final c = rect.center;
+    final rx = size.width / 2 + 4;
+    final ry = size.height / 2 + 4;
+    const sparks = 6;
+    for (var i = 0; i < sparks; i++) {
+      final a = (t + i / sparks) * 2 * pi;
+      final p = Offset(c.dx + rx * cos(a), c.dy + ry * sin(a));
+      final flicker = 0.5 + 0.5 * sin((t * 6 + i) * 2 * pi);
+      canvas.drawCircle(
+        p,
+        1.6 + 1.6 * flicker,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.5 + 0.5 * flicker)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpecialFxPainter old) =>
+      old.t != t || old.pulse != pulse || old.down != down;
 }
 
 /// Directional pad: a digital analog stick for movement (Nov 25, 2026 — Kiro's
@@ -984,6 +1235,7 @@ class _Pad extends StatefulWidget {
   final double size;
   final Color color;
   const _Pad({
+    super.key,
     required this.label,
     required this.flag,
     required this.input,
