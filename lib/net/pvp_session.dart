@@ -207,6 +207,11 @@ class PvpMessage {
   /// pvp_result.dart); both signatures complete the pvp_match envelope.
   static const String result = 'result';
 
+  /// 2v2 (spec v0.2 §7): a background-duel state snapshot, sent at the
+  /// reduced background rate (see lib/net/team_sync.dart). The lockstep
+  /// driver ignores it; the 2v2 fight screen consumes it.
+  static const String duelState = 'duel_state';
+
   static const Set<String> types = {
     hello,
     challenge,
@@ -217,6 +222,7 @@ class PvpMessage {
     need,
     hash,
     result,
+    duelState,
   };
 
   final String type;

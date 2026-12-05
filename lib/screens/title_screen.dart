@@ -207,6 +207,13 @@ class _TitleScreenState extends State<TitleScreen> {
                   onPressed: () => ArcadeFlow.startQuickFight(),
                 ),
                 _MenuItem(
+                  '2V2 FIGHT',
+                  icon: Icons.groups,
+                  color: BrawlerColors.cyan,
+                  textColor: Colors.black,
+                  onPressed: () => ArcadeFlow.startQuickFight2v2(),
+                ),
+                _MenuItem(
                   'SURVIVE',
                   icon: Icons.all_inclusive,
                   color: BrawlerColors.red,
