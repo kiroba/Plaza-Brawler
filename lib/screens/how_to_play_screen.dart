@@ -1,6 +1,6 @@
 // How-to-play card (spec 4.9). Real: the control diagram for the touch pad and keyboard, meter and rounds,
 // and a big GOT IT button that marks the card as seen (per install, or per player in kiosk mode).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import 'brawler_ui.dart';

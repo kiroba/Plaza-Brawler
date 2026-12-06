@@ -8,7 +8,7 @@
 // which is then stored on the phone and shared only if match sharing is
 // on. Either side leaving (or the peer dropping) returns both phones
 // here; single-player is untouched.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:omni_core_ui/omni_core_ui.dart' show StargateIdentity;
 import 'package:qr_flutter/qr_flutter.dart';
 

@@ -1,5 +1,5 @@
 // Quick Fight result (spec 4.10). Real: win/lose with both fighters; pops 'retry' or 'menu'.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../art/fighter_painter.dart';
 import '../game/fighter.dart';

@@ -1,6 +1,6 @@
 // End of a Survive run. Real: opponents beaten, best run (with a NEW BEST
 // flag when this run set it), Run again / Menu. Pops 'again' or 'menu'.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/survive.dart';
 import 'brawler_ui.dart';

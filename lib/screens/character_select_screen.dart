@@ -12,7 +12,7 @@
 // and, when the node's plaza has someone, a "Plaza challenger".
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../art/fighter_painter.dart';

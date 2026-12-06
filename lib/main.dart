@@ -2,7 +2,7 @@
 // and every pointer-down anywhere counts as activity for them (lib/app_state.dart).
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:omni_core_ui/omni_core_ui.dart'
     show OmniOta, StargateIdentity;

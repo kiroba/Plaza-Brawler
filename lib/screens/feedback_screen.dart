@@ -1,7 +1,7 @@
 // Post-match feedback (spec 4.8). Real: 1-5 stars, up to 3 tap-tags, an optional one-line comment, saved in
 // sqflite on this phone via FeedbackRepo (no names, no device ids). SKIP is always visible. Pops true when
 // saved, false when skipped.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../game/records.dart';

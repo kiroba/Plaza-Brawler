@@ -1,7 +1,7 @@
 // Boot (spec 4.10). Real: loads saved settings and this install's Ed25519 identity, checks Omni Node
 // (node-health on :9100), reads the player's LPE profile (daemon 8.25+) and probes OmniMind (8.26+), then
 // opens the title. Everything is optional: with no node the game boots fully offline.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../net/omni_node.dart';
