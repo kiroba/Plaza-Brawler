@@ -207,6 +207,11 @@ class PvpMessage {
   /// pvp_result.dart); both signatures complete the pvp_match envelope.
   static const String result = 'result';
 
+  /// Endless/Survive 2P co-op (Dec 5, 2026): one side's run status — its
+  /// wave/stage and whether it has gone down. Each phone fights its own
+  /// battlefield; only status crosses the link, never inputs.
+  static const String coop = 'coop';
+
   static const Set<String> types = {
     hello,
     challenge,
@@ -217,6 +222,7 @@ class PvpMessage {
     need,
     hash,
     result,
+    coop,
   };
 
   final String type;

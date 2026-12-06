@@ -400,6 +400,28 @@ class Specials {
   /// The four neutral specials (the pre-S4 registry).
   static const all = [flareRush, quakeStomp, galeStep, undertow];
 
+  /// The projectile special combo's blast (Dec 5, 2026). It is NOT in
+  /// [allDefs]: the boss must never cycle it, and it is never chosen by a
+  /// special press — the engine fires it directly when the combo completes.
+  /// Kept here so [byId] resolves it for projectile hits and the painter.
+  static const comboBlast = SpecialDef(
+    id: 'combo_blast',
+    name: 'Combo Blast',
+    element: 'all',
+    kind: SpecialKind.projectilePull,
+    move: MoveData(
+      id: 'combo_blast',
+      startup: 0,
+      active: 1,
+      recovery: 0,
+      damage: 16,
+      range: 24,
+      reachUp: 60,
+    ),
+    projectileSpeed: 8,
+    projectileLife: 60,
+  );
+
   /// The twelve directional specials.
   static const directionals = [
     blazeArc,
@@ -440,6 +462,7 @@ class Specials {
   ];
 
   static SpecialDef byId(String id) {
+    if (id == comboBlast.id) return comboBlast;
     for (final s in allDefs) {
       if (s.id == id) return s;
     }
