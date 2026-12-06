@@ -26,6 +26,7 @@ import '../game/input.dart';
 import '../game/match_engine.dart';
 import '../game/moves.dart';
 import '../game/specials.dart';
+import '../game/telemetry.dart';
 import '../input/gamepad_bridge.dart';
 import '../net/omni_node.dart';
 import '../net/pvp_lockstep.dart';
@@ -33,6 +34,7 @@ import '../npc/omnimind.dart';
 import 'brawler_ui.dart';
 import 'how_to_play_screen.dart';
 import 'settings_screen.dart';
+import 'telemetry_overlay.dart';
 
 /// Everything a fight needs.
 class FightConfig {
@@ -110,6 +112,9 @@ class _FighterScreenState extends State<FighterScreen>
   Duration _last = Duration.zero;
   int _acc = 0;
   bool _paused = false;
+  /// TEMP DEBUG (Dec 6, 2026): the telemetry overlay toggle. Delete with
+  // lib/screens/telemetry_overlay.dart to remove the whole overlay.
+  bool _telemetryOn = false;
 
   /// True when the pause came from the pause button (full menu). The kiosk
   /// auto-pause leaves this false and shows the plain tap-to-resume overlay
@@ -219,6 +224,7 @@ class _FighterScreenState extends State<FighterScreen>
   }
 
   MatchEngine _newEngine(FightConfig c) {
+    fightTelemetry.reset(); // TEMP DEBUG: fresh record per fight.
     final InputSource p1 = c.attract
         ? CpuInput(
             CpuBrain(def: c.p1, difficulty: 0.6, seed: c.seed ^ 0x51),
@@ -577,6 +583,33 @@ class _FighterScreenState extends State<FighterScreen>
                       _PauseOverlay(onResume: _resume),
                     if (_cfg.pvp && _cfg.lockstep!.stalled)
                       const _Banner(text: 'Waiting for opponent…'),
+                    // TEMP DEBUG (Dec 6, 2026): telemetry toggle + overlay.
+                    if (_telemetryOn)
+                      Positioned(
+                        left: 8,
+                        top: 40,
+                        child: TelemetryOverlay(
+                          engine: _engine,
+                          difficulty: _cfg.difficulty,
+                        ),
+                      ),
+                    if (!_cfg.attract && !_cfg.pvp && !appState.kioskOn)
+                      Positioned(
+                        top: 40,
+                        right: 44,
+                        child: IconButton(
+                          tooltip: 'Telemetry (temp debug)',
+                          icon: Icon(
+                            Icons.bug_report,
+                            color: _telemetryOn
+                                ? Colors.amber
+                                : Colors.white54,
+                          ),
+                          onPressed: () => setState(
+                            () => _telemetryOn = !_telemetryOn,
+                          ),
+                        ),
+                      ),
                     if (!_cfg.attract && !_cfg.pvp && !appState.kioskOn)
                       Positioned(
                         top: 40,
