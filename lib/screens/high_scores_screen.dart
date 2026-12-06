@@ -1,6 +1,6 @@
 // High-score board (spec 4.6). Real: top 10 from sqflite on this phone (HighScoreRepo), best first; the
 // score just saved is highlighted. Local only: no online leaderboard.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../game/records.dart';

@@ -4,7 +4,7 @@
 // daemon 8.28.0+, else shown disabled: "turns on when Omni Node supports it"), a "Sound effects" switch,
 // feedback summary + CSV export (share sheet), Reset demo data, and Demo-day mode (set a 4-digit PIN to turn
 // it on; turning it off clears the PIN). The whole screen is hidden while Demo-day mode is on.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:omni_core_ui/omni_core_ui.dart'
     show HubConnectionState, OmniOta;
 

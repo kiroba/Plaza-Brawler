@@ -4,7 +4,7 @@
 // plain tap-to-resume overlay, never the menu.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/net/pvp_lockstep.dart';
