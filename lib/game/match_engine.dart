@@ -529,6 +529,7 @@ class MatchEngine {
       ] else ...[
         ..._meleeHitsFor(hitPartner, hitLone),
         ..._meleeHitsFor(hitLone, hitPartner),
+        ..._meleeHitsFor(hitLone, ally!),
         ..._meleeHitsFor(ally!, hitLone),
       ],
       ..._projectileHits(),
