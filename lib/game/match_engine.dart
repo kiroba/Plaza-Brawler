@@ -489,7 +489,9 @@ class MatchEngine {
     final nearest = _nearestEnemy(p1);
     if (ally == null) {
       _face(p1, nearest ?? p2);
-      for (final e in enemies) _face(e, p1);
+      for (final e in enemies) {
+        _face(e, p1);
+      }
       _act(p1, a, nearest ?? p2);
       _act(p2, b, p1);
       for (var i = 0; i < extras.length; i++) {
