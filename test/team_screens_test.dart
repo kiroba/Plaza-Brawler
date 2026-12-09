@@ -1,7 +1,7 @@
 // Widget smoke tests for the 2v2 screens (spec v0.2 §5, §9): mode select
 // with the 2v1 Finish toggle (OFF by default), team confirm with the
 // setting badge, and the team result screen.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/game/cpu_brain.dart';

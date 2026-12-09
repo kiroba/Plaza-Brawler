@@ -1,7 +1,7 @@
 // Secret unlock (Slice 2, flutter test): the boss-win flag persists in
 // secure storage across AppState instances, and character select shows the
 // secret slot locked until the win and open after it.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -2,7 +2,7 @@
 // with no overflow, and its whole icon-grid menu fits an 800x360 landscape phone with no scrolling (the
 // old stacked buttons ran off the bottom). (The boot screen isn't pumped here: it starts the periodic
 // kiosk timer.)
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/screens/title_screen.dart';

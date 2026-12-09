@@ -4,7 +4,7 @@
 // beside the dossier + button, so the whole screen fits at rest; the page
 // stays scrollable for anything still taller. The tall (portrait) layout
 // is unchanged.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/app_state.dart';

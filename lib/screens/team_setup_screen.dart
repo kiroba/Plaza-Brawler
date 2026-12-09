@@ -2,7 +2,7 @@
 // toggle, and the 3-second team confirm with the setting badge.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/team_match.dart';
 import 'brawler_ui.dart';

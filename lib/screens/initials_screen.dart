@@ -1,6 +1,6 @@
 // Arcade-style initials entry (spec 4.6). Real: three letters picked with up/down arrows (no keyboard
 // pop-up), letter stepping from HighScoreRules.stepLetter. Pops the 3 letters on SAVE, null on skip/back.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/records.dart';
 import 'brawler_ui.dart';

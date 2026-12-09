@@ -4,7 +4,7 @@
 // after 20 s idle, and the hidden exit: hold the logo for 3 s, then the PIN (5 wrong PINs lock it for 30 s).
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../net/omni_node.dart';

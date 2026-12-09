@@ -2,7 +2,7 @@
 // post-playtest button fix): Block and Throw sit over the directional stick on
 // the left; HP HK / LP LK do not move; SPECIAL sits over the attacks on the
 // right and shows only on a full meter; pressing SPECIAL sends the special bit.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/game/input.dart';

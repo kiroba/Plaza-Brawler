@@ -1,6 +1,6 @@
 // End of an arcade run (spec 4.5). Real: final score, ladder position, continues used, and whether the boss
 // fell. Pops true on NEXT; in kiosk mode it goes back to the title after 10 s idle (lib/game/kiosk.dart).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/arcade.dart';
 import 'brawler_ui.dart';

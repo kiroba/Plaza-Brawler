@@ -8,7 +8,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -31,6 +31,8 @@ import '../net/omni_node.dart';
 import '../net/pvp_lockstep.dart';
 import '../npc/omnimind.dart';
 import 'brawler_ui.dart';
+import 'how_to_play_screen.dart';
+import 'settings_screen.dart';
 
 /// Everything a fight needs.
 class FightConfig {
@@ -108,6 +110,11 @@ class _FighterScreenState extends State<FighterScreen>
   Duration _last = Duration.zero;
   int _acc = 0;
   bool _paused = false;
+
+  /// True when the pause came from the pause button (full menu). The kiosk
+  /// auto-pause leaves this false and shows the plain tap-to-resume overlay
+  /// instead, so demo-day tables never get Settings or Quit.
+  bool _pauseMenu = false;
   bool _ended = false;
   final List<int> _flash = [0, 0];
   final List<int> _sparkFrames = [0, 0];
@@ -257,12 +264,47 @@ class _FighterScreenState extends State<FighterScreen>
     }
   }
 
+  /// Manual pause from the pause button: the full menu. Never in PvP -
+  /// the Nov 26 ruling gives PvP no pause menu at all.
+  void _pauseManual() {
+    if (_cfg.pvp) return;
+    _pauseFromKiosk();
+    if (_paused && mounted) setState(() => _pauseMenu = true);
+  }
+
   void _resume() {
     appState.kiosk.noteActivity();
     setState(() {
       _paused = false;
+      _pauseMenu = false;
       _acc = 0;
     });
+  }
+
+  /// Settings opens on top of the paused fight and returns here; the
+  /// fight stays paused underneath. Reuses the real SettingsScreen.
+  void _openSettings() {
+    appState.kiosk.noteActivity();
+    Navigator.of(context).push(
+      brawlerRoute<void>(Routes.settings, (_) => const SettingsScreen()),
+    );
+  }
+
+  /// Move List opens the existing how-to-play card on top of the paused
+  /// fight and returns here.
+  void _openMoveList() {
+    appState.kiosk.noteActivity();
+    Navigator.of(context).push(
+      brawlerRoute<void>(Routes.howToPlay, (_) => const HowToPlayScreen()),
+    );
+  }
+
+  /// Quit pops the fight with no outcome. Every flow (arcade / quick /
+  /// survive) reads a null outcome as "quit cleanly": no loss is recorded,
+  /// no match is shared, the backdrop drops and the title shows.
+  void _quitToTitle() {
+    appState.kiosk.noteActivity();
+    Navigator.of(context).pop();
   }
 
   void _onTick(Duration elapsed) {
@@ -524,10 +566,18 @@ class _FighterScreenState extends State<FighterScreen>
                         !_feel.holdingKo)
                       _Banner(text: _roundText()),
                     if (_cfg.attract) const _AttractOverlay(),
-                    if (_paused) _PauseOverlay(onResume: _resume),
+                    if (_paused && _pauseMenu)
+                      _PauseMenu(
+                        onResume: _resume,
+                        onSettings: _openSettings,
+                        onMoveList: _openMoveList,
+                        onQuit: _quitToTitle,
+                      ),
+                    if (_paused && !_pauseMenu)
+                      _PauseOverlay(onResume: _resume),
                     if (_cfg.pvp && _cfg.lockstep!.stalled)
                       const _Banner(text: 'Waiting for opponent…'),
-                    if (!_cfg.attract && !appState.kioskOn)
+                    if (!_cfg.attract && !_cfg.pvp && !appState.kioskOn)
                       Positioned(
                         top: 40,
                         right: 4,
@@ -537,7 +587,7 @@ class _FighterScreenState extends State<FighterScreen>
                             Icons.pause_circle,
                             color: Colors.white54,
                           ),
-                          onPressed: _pauseFromKiosk,
+                          onPressed: _pauseManual,
                         ),
                       ),
                   ],
@@ -1376,6 +1426,85 @@ class _AttractOverlayState extends State<_AttractOverlay>
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pause menu (all non-PvP modes): Resume, Settings, Move List, Quit.
+/// The fight stays paused underneath; Settings / Move List open on top and
+/// return here. Taps on empty space do nothing — only the buttons act — so
+/// the touch pad underneath never gets a stray input while paused.
+class _PauseMenu extends StatelessWidget {
+  final VoidCallback onResume;
+  final VoidCallback onSettings;
+  final VoidCallback onMoveList;
+  final VoidCallback onQuit;
+  const _PauseMenu({
+    required this.onResume,
+    required this.onSettings,
+    required this.onMoveList,
+    required this.onQuit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {},
+        child: Container(
+          color: Colors.black87,
+          alignment: Alignment.center,
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'PAUSED',
+                      style: TextStyle(
+                        color: BrawlerColors.gold,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    BigButton(
+                      'RESUME',
+                      icon: Icons.play_arrow,
+                      onPressed: onResume,
+                    ),
+                    BigButton(
+                      'SETTINGS',
+                      icon: Icons.settings,
+                      color: BrawlerColors.panel,
+                      textColor: Colors.white,
+                      onPressed: onSettings,
+                    ),
+                    BigButton(
+                      'MOVE LIST',
+                      icon: Icons.list_alt,
+                      color: BrawlerColors.panel,
+                      textColor: Colors.white,
+                      onPressed: onMoveList,
+                    ),
+                    BigButton(
+                      'QUIT',
+                      icon: Icons.exit_to_app,
+                      color: BrawlerColors.panel,
+                      textColor: BrawlerColors.red,
+                      onPressed: onQuit,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

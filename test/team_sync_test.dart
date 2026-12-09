@@ -32,7 +32,7 @@ void main() {
       expect(back.x0, 210);
       expect(back.allyHp, isNull);
 
-      final withAlly = const BackgroundDuelSnapshot(
+      const withAlly = BackgroundDuelSnapshot(
         frame: 130,
         hp0: 0.5,
         hp1: 0.4,

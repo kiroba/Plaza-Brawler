@@ -3,7 +3,7 @@
 // "Offline"/"LPE"/"Plaza"). Shows for 2 s, tap to skip. Pops true to go on to the fight.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../art/fighter_painter.dart';
 import '../game/fighter.dart';

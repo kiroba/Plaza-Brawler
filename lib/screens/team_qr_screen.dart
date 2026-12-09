@@ -20,7 +20,7 @@
 // the relay will look up, but no relay lookup exists in this repo yet.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../net/pvp_match_reference.dart';

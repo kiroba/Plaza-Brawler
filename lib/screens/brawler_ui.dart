@@ -4,7 +4,7 @@
 // the title from flashing between Arcade steps, and the menu "select" sound on every BigButton. Real, no stubs.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../audio/sfx.dart';
