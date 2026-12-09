@@ -7,15 +7,21 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' as flutter_material;
 
 import '../app_state.dart';
 import '../game/arcade.dart';
 import '../game/coop.dart';
 import '../game/endless.dart';
 import '../game/fighter.dart';
+import '../game/cpu_brain.dart';
+import '../game/input.dart';
 import '../game/records.dart';
+import '../game/team_match.dart';
 import '../game/survive.dart';
 import '../net/omni_node.dart';
+import '../net/pvp_match_reference.dart';
+import '../npc/zodiac_offline.dart';
 import 'brawler_ui.dart';
 import 'character_select_screen.dart';
 import 'endless_end_screen.dart';
@@ -27,6 +33,9 @@ import 'how_to_play_screen.dart';
 import 'initials_screen.dart';
 import 'run_end_screen.dart';
 import 'survive_end_screen.dart';
+import 'team_fight_screen.dart';
+import 'team_qr_screen.dart';
+import 'team_setup_screen.dart';
 import 'versus_splash.dart';
 
 class ArcadeFlow {
@@ -47,6 +56,7 @@ class ArcadeFlow {
 
   static Future<void> startArcade() => _guard(_arcade);
   static Future<void> startQuickFight() => _guard(_quick);
+  static Future<void> startQuickFight2v2() => _guard(_quick2v2);
   static Future<void> startSurvive() => _guard(_survive);
   static Future<void> startEndless() => _guard(_endless);
 
@@ -166,13 +176,13 @@ class ArcadeFlow {
   static Future<bool?> _askContinue(ArcadeRun run) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return showDialog<bool>(
+    return flutter_material.showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => AlertDialog(
+      builder: (c) => flutter_material.AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const Text(
+        title: const flutter_material.Text(
           'CONTINUE?',
           style: TextStyle(
             color: BrawlerColors.gold,
@@ -182,16 +192,16 @@ class ArcadeFlow {
         content: Text(
           'Continues left: ${run.continuesLeft}\nScore so far: ${run.score}\n'
           'Continuing refights this opponent.',
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: flutter_material.Colors.white),
         ),
         actions: [
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('END RUN'),
+            child: const flutter_material.Text('END RUN'),
           ),
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('CONTINUE'),
+            child: const flutter_material.Text('CONTINUE'),
           ),
         ],
       ),
@@ -204,32 +214,32 @@ class ArcadeFlow {
   static Future<int?> _askPlayers() async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return showDialog<int>(
+    return flutter_material.showDialog<int>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => AlertDialog(
+      builder: (c) => flutter_material.AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const Text(
+        title: const flutter_material.Text(
           'ENDLESS — HOW MANY PLAYERS?',
           style: TextStyle(
             color: BrawlerColors.gold,
             fontWeight: FontWeight.w900,
           ),
         ),
-        content: const Text(
+        content: const flutter_material.Text(
           '1 player fights the waves alone.\n'
           '2 players fight side by side, each on their own phone.',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: flutter_material.Colors.white),
         ),
         actions: [
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, 1),
-            child: const Text('1 PLAYER'),
+            child: const flutter_material.Text('1 PLAYER'),
           ),
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, 2),
-            child: const Text('2 PLAYERS'),
+            child: const flutter_material.Text('2 PLAYERS'),
           ),
         ],
       ),
@@ -357,6 +367,141 @@ class ArcadeFlow {
       seed = _rng.nextInt(1 << 31);
     }
     _toTitle();
+  }
+
+
+  // 2v2 Quick Fight (spec v0.2 §5, §9): mode select (with the 2v1 Finish
+  // toggle) -> pick your fighter -> bot fills for the other three slots
+  // (matchmaking groups by the setting; empty slots fill with bots after
+  // 20 s, and in this slice the fill is immediate) -> 3 s team confirm
+  // -> linked-duel fight -> team result -> Rematch / Quick Fight Again /
+  // Leave. 1v1 stays untouched: picking it here runs the existing _quick
+  // flow. Hosting by QR issues a real match reference + code and starts
+  // the match with bot fills for the slots nobody joined (remote join
+  // into a 2v2 lobby is the T14 follow-up).
+  static Future<void> _quick2v2() async {
+    final session = _session;
+    final choice = await pushNamedPage<TeamModeChoice>(
+      Routes.teamMode,
+      const TeamModeSelectScreen(lastMode: '2v2'),
+    );
+    if (choice == null || session != _session) return;
+    if (choice.mode == '1v1') {
+      await _quick();
+      return;
+    }
+    final player = await _pickPlayer(session);
+    if (player == null || session != _session) return;
+    if (!await _howToPlayIfNeeded(session)) return;
+
+    var seed = _rng.nextInt(1 << 31);
+    var twoVOneFinish = choice.twoVOneFinish;
+    if (choice.mode == '2v2-qr') {
+      final ref = await pushNamedPage<PvpMatchReference>(
+        Routes.teamQr,
+        TeamQrHostScreen(
+          hostId: await _hostId(),
+          mode: '2v2',
+          twoVOneFinish: twoVOneFinish,
+        ),
+      );
+      if (ref == null || session != _session) return;
+      twoVOneFinish = ref.twoVOneFinish;
+    }
+
+    while (true) {
+      final slots = _botFillSlots(player, seed, twoVOneFinish);
+      final confirmed = await pushNamedPage<bool>(
+        Routes.teamConfirm,
+        TeamConfirmScreen(slots: slots, twoVOneFinish: twoVOneFinish),
+      );
+      if (confirmed != true || session != _session) return;
+      final match = TeamMatch(
+        TeamMatchConfig(
+          slots: slots,
+          twoVOneFinish: twoVOneFinish,
+          seed: seed,
+        ),
+      );
+      final touch = TouchInput();
+      final keys = KeyboardInput();
+      match.bindInput(0, MergedInput([touch, keys]));
+      for (var i = 1; i < 4; i++) {
+        match.bindInput(
+          i,
+          CpuInput(
+            CpuBrain(def: slots[i].def, difficulty: 0.5, seed: seed ^ i),
+            side: slots[i].duelSide,
+          ),
+        );
+      }
+      final out = await pushNamedPage<TeamFightOutcome>(
+        Routes.teamFight,
+        TeamFightScreen(
+          config: TeamFightConfig(
+            match: match,
+            localSlot: 0,
+            touch: touch,
+            keys: keys,
+          ),
+        ),
+      );
+      if (out == null || session != _session) return;
+      appState.quickFights++;
+      if (out.next == 'leave') break;
+      seed = _rng.nextInt(1 << 31);
+      if (out.next == 'again') {
+        // Quick Fight Again: fresh fills, fresh seed, same setting.
+        continue;
+      }
+      // Rematch: same teams (same fighters), fresh seed.
+    }
+    _toTitle();
+  }
+
+  /// The host's public identifier for the QR match reference: the first
+  /// 16 hex chars of this phone's identity key when one exists, else a
+  /// plain 'host'. Never a secret — a public key prefix is public.
+  static Future<String> _hostId() async {
+    try {
+      final identity = await omniNode.loadIdentity();
+      final pub = identity?.pubkeyHex ?? '';
+      if (pub.length >= 16) return pub.substring(0, 16);
+    } catch (_) {}
+    return 'host';
+  }
+
+  /// The four 2v2 slots: the local player in slot 0, bot fills in 1..3
+  /// (distinct zodiac signs, never the player's sign).
+  static List<TeamSlot> _botFillSlots(
+    FighterDef player,
+    int seed,
+    bool twoVOneFinish,
+  ) {
+    final rng = Random(seed);
+    final pool = List<String>.from(zodiacSigns)..remove(player.sign);
+    pool.shuffle(rng);
+    return [
+      TeamSlot(index: 0, name: 'You', def: player, isLocal: true),
+      TeamSlot(
+        index: 1,
+        name: 'Partner',
+        def: offlineFighter(pool[0])!,
+        isBot: true,
+      ),
+      TeamSlot(
+        index: 2,
+        name: 'Rival A',
+        def: offlineFighter(pool[1])!,
+        isBot: true,
+      ),
+      TeamSlot(
+        index: 3,
+        name: 'Rival B',
+        def: offlineFighter(pool[2])!,
+        isBot: true,
+      ),
+    ];
   }
 
   static Future<void> _survive() async {
