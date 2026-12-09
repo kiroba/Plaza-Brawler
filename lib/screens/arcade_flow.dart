@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' as flutter_material;
 
 import '../app_state.dart';
 import '../game/arcade.dart';
@@ -175,7 +176,7 @@ class ArcadeFlow {
   static Future<bool?> _askContinue(ArcadeRun run) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return showDialog<bool>(
+    return flutter_material.showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
@@ -213,7 +214,7 @@ class ArcadeFlow {
   static Future<int?> _askPlayers() async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return showDialog<int>(
+    return flutter_material.showDialog<int>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
