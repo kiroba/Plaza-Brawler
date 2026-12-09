@@ -207,10 +207,10 @@ class PvpMessage {
   /// pvp_result.dart); both signatures complete the pvp_match envelope.
   static const String result = 'result';
 
-  /// 2v2 (spec v0.2 §7): a background-duel state snapshot, sent at the
-  /// reduced background rate (see lib/net/team_sync.dart). The lockstep
-  /// driver ignores it; the 2v2 fight screen consumes it.
-  static const String duelState = 'duel_state';
+  /// Endless/Survive 2P co-op (Dec 5, 2026): one side's run status — its
+  /// wave/stage and whether it has gone down. Each phone fights its own
+  /// battlefield; only status crosses the link, never inputs.
+  static const String coop = 'coop';
 
   static const Set<String> types = {
     hello,
@@ -222,7 +222,7 @@ class PvpMessage {
     need,
     hash,
     result,
-    duelState,
+    coop,
   };
 
   final String type;

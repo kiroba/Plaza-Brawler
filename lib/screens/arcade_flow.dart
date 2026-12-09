@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../game/arcade.dart';
+import '../game/coop.dart';
+import '../game/endless.dart';
 import '../game/fighter.dart';
 import '../game/cpu_brain.dart';
 import '../game/input.dart';
@@ -21,6 +23,7 @@ import '../net/pvp_match_reference.dart';
 import '../npc/zodiac_offline.dart';
 import 'brawler_ui.dart';
 import 'character_select_screen.dart';
+import 'endless_end_screen.dart';
 import 'feedback_screen.dart';
 import 'fighter_screen.dart';
 import 'game_over_screen.dart';
@@ -38,6 +41,14 @@ class ArcadeFlow {
   ArcadeFlow._();
 
   static bool _busy = false;
+
+  /// Test-only: release the flow guard. A test that abandons a flow
+  /// mid-flight (e.g. stopping at the fight screen) leaves [_busy] set,
+  /// and the next tap would be ignored.
+  @visibleForTesting
+  static void resetForTest() {
+    _busy = false;
+  }
   static final Random _rng = Random();
 
   static int get _session => appState.kiosk.session.id;
@@ -46,6 +57,7 @@ class ArcadeFlow {
   static Future<void> startQuickFight() => _guard(_quick);
   static Future<void> startQuickFight2v2() => _guard(_quick2v2);
   static Future<void> startSurvive() => _guard(_survive);
+  static Future<void> startEndless() => _guard(_endless);
 
   static Future<void> _guard(Future<void> Function() f) async {
     if (_busy) return;
@@ -189,6 +201,44 @@ class ArcadeFlow {
           TextButton(
             onPressed: () => Navigator.pop(c, true),
             child: const Text('CONTINUE'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 1P or 2P, before the fight. 2P is the co-op model (each player their
+  /// own battlefield on their own phone); the partner link itself is the
+  /// next slice, so 2P starts unlinked and the HUD says so.
+  static Future<int?> _askPlayers() async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return null;
+    return showDialog<int>(
+      context: ctx,
+      barrierDismissible: false,
+      routeSettings: const RouteSettings(name: Routes.dialog),
+      builder: (c) => AlertDialog(
+        backgroundColor: BrawlerColors.panel,
+        title: const Text(
+          'ENDLESS — HOW MANY PLAYERS?',
+          style: TextStyle(
+            color: BrawlerColors.gold,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        content: const Text(
+          '1 player fights the waves alone.\n'
+          '2 players fight side by side, each on their own phone.',
+          style: TextStyle(color: Colors.white),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, 1),
+            child: const Text('1 PLAYER'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 2),
+            child: const Text('2 PLAYERS'),
           ),
         ],
       ),
@@ -505,6 +555,82 @@ class ArcadeFlow {
           best: appState.surviveBest,
           isNewBest: isNewBest,
         ),
+      );
+      if (next == null || session != _session) return;
+      again = next == 'again';
+    }
+    _toTitle();
+  }
+
+  static Future<void> _endless() async {
+    final session = _session;
+    final players = await _askPlayers();
+    if (players == null || session != _session) return;
+    final player = await _pickPlayer(session);
+    if (player == null) return;
+    if (!await _howToPlayIfNeeded(session)) return;
+
+    final seed = appState.kioskOn
+        ? appState.kiosk.session.runSeed
+        : _rng.nextInt(1 << 31);
+    // 2P co-op: each phone fights its own battlefield (CoopRun). The
+    // partner link (CoopLink over a PvpSession) is the next slice: until
+    // it lands the partner counts as not linked, so the run ends when
+    // this side goes down — and the HUD says PARTNER NOT LINKED instead
+    // of pretending a partner is there.
+    final coop = players == 2 ? CoopRun() : null;
+    if (coop != null) coop.onPartnerGone();
+
+    var again = true;
+    while (again) {
+      final run = EndlessRun(seed: seed, player: player);
+      while (!run.finished) {
+        final opponents = run.waveOpponents();
+        if (session != _session) return;
+        final go = await pushNamedPage<bool>(
+          Routes.versus,
+          VersusSplash(
+            p1: player,
+            p2: opponents.first,
+            subtitle: run.isBossWave ? 'BOSS FIGHT' : 'WAVE ${run.wave}',
+          ),
+        );
+        if (go != true || session != _session) return;
+        final out = await pushNamedPage<FightOutcome>(
+          Routes.fight,
+          FighterScreen(
+            config: FightConfig(
+              p1: player,
+              p2: opponents.first,
+              seed: run.fightSeed,
+              mode: 'endless',
+              difficulty: run.difficulty,
+              endless: run,
+              endlessExtras: opponents.skip(1).toList(),
+              coop: coop,
+            ),
+          ),
+        );
+        if (out == null || session != _session) return;
+        if (out.playerWon) {
+          // Wave cleared: every enemy on screen was KO'd.
+          for (var i = 0; i < opponents.length; i++) {
+            run.onOpponentKo();
+          }
+          run.onWaveCleared();
+        } else {
+          // Player down. 1P ends the run; in 2P the run ends only when
+          // both are down — but with no partner link yet the partner
+          // counts as gone, so the run ends here too. When the
+          // partner-link slice lands, this checks coop.waitingOnPartner
+          // first and waits instead of ending.
+          coop?.onLocalDown();
+          run.onRunOver();
+        }
+      }
+      final next = await pushNamedPage<String>(
+        Routes.endlessEnd,
+        EndlessEndScreen(run: run),
       );
       if (next == null || session != _session) return;
       again = next == 'again';

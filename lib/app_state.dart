@@ -40,10 +40,7 @@ class Routes {
   static const settings = 'settings';
   static const pvp = 'pvp';
   static const surviveEnd = 'survive_end';
-  static const teamMode = 'team_mode';
-  static const teamConfirm = 'team_confirm';
-  static const teamFight = 'team_fight';
-  static const teamQr = 'team_qr';
+  static const endlessEnd = 'endless_end';
 
   /// Plain dark page under every Arcade / Quick Fight step (screens/brawler_ui.dart FlowBackdrop).
   static const flow = 'flow';
@@ -59,6 +56,7 @@ class Routes {
       case runEnd:
       case gameOver:
       case surviveEnd:
+      case endlessEnd:
         return KioskScreen.runEnd;
       case select:
       case versus:

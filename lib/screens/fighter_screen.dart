@@ -16,7 +16,9 @@ import '../app_state.dart';
 import '../art/fighter_painter.dart';
 import '../audio/sfx.dart';
 import '../game/arcade.dart';
+import '../game/coop.dart';
 import '../game/cpu_brain.dart';
+import '../game/endless.dart';
 import '../game/fighter.dart';
 import '../game/survive.dart';
 import '../game/stages.dart';
@@ -40,7 +42,7 @@ class FightConfig {
   final FighterDef p2;
   final int seed;
 
-  /// 'arcade' | 'quick' | 'attract' | 'survive'
+  /// 'arcade' | 'quick' | 'attract' | 'survive' | 'endless'
   final String mode;
 
   /// CPU difficulty for P2 (0..1).
@@ -51,6 +53,17 @@ class FightConfig {
 
   /// The survive run (for the live stage in the HUD and round scoring), or null.
   final SurviveRun? survive;
+
+  /// The endless run (for the live wave in the HUD and wave scaling), or null.
+  final EndlessRun? endless;
+
+  /// The endless wave's extra opponents beyond P2 (wave 2+). The flow
+  /// passes them here — the screen spawns them on the engine with CPU
+  /// brains at the run's difficulty and scaling.
+  final List<FighterDef> endlessExtras;
+
+  /// The 2P co-op run (partner status in the HUD), or null for 1P.
+  final CoopRun? coop;
 
   /// S2 lockstep driver when this is a PvP match (null for solo/attract).
   /// The lobby creates it over the S1 session; this screen attaches the
@@ -65,6 +78,9 @@ class FightConfig {
     this.difficulty = 0.5,
     this.run,
     this.survive,
+    this.endless,
+    this.endlessExtras = const [],
+    this.coop,
     this.lockstep,
   });
 
@@ -234,7 +250,7 @@ class _FighterScreenState extends State<FighterScreen>
             CpuBrain(def: c.p2, difficulty: c.difficulty, seed: c.seed),
             side: 1,
           );
-    return MatchEngine(
+    final engine = MatchEngine(
       p1: c.p1,
       p2: c.p2,
       input1: p1,
@@ -242,6 +258,55 @@ class _FighterScreenState extends State<FighterScreen>
       seed: c.seed,
       mode: c.mode,
     );
+    // Endless wave 2+ has more than one opponent on screen: the extras
+    // the flow passed in fight with CPU brains at the run's difficulty
+    // and scaling. Without them a wave would play as a plain 1v1.
+    if (c.endless != null) {
+      for (var i = 0; i < c.endlessExtras.length; i++) {
+        final def = c.endlessExtras[i];
+        engine.addExtra(
+          def,
+          hpScale: c.endless!.hpScale,
+          damageScale: c.endless!.damageScale,
+          input: CpuInput(
+            CpuBrain(
+              def: def,
+              difficulty: c.endless!.difficulty,
+              seed: c.seed + 101 * (i + 1),
+            ),
+            side: 2 + i,
+          ),
+        );
+      }
+    }
+    return engine;
+  }
+
+  /// Boss waves: Ophiuchus spawns minions as his health falls (75/50/25%).
+  /// The run owns the minion list and counts what is out; the screen
+  /// spawns what is due after each engine step.
+  void _spawnEndlessMinions() {
+    final run = _cfg.endless;
+    if (run == null || !run.isBossWave) return;
+    if (_engine.phase != MatchPhase.fight) return;
+    final due = run.minionsDue(_engine.p2.hpFraction);
+    while (run.minionsSpawned < due) {
+      final def = run.nextMinion();
+      if (def == null) return;
+      _engine.addExtra(
+        def,
+        hpScale: EndlessTuning.minionHpScale,
+        damageScale: EndlessTuning.minionDamageScale,
+        input: CpuInput(
+          CpuBrain(
+            def: def,
+            difficulty: 1.0,
+            seed: _cfg.seed + 977 + run.minionsSpawned,
+          ),
+          side: 2 + _engine.extras.length,
+        ),
+      );
+    }
   }
 
   /// The lockstep match died (stall timeout, peer left, socket closed):
@@ -370,6 +435,7 @@ class _FighterScreenState extends State<FighterScreen>
     }
     }
     _feel.onFx(_engine.fx);
+    _spawnEndlessMinions();
     if (!_cfg.attract) _playSounds();
     final events = _engine.drainEvents();
     // PvP events are drained and dropped: no in-match node dispatch.
@@ -494,7 +560,13 @@ class _FighterScreenState extends State<FighterScreen>
                       left: 8,
                       right: 8,
                       top: 4,
-                      child: _Hud(engine: _engine, run: _cfg.run, survive: _cfg.survive),
+                      child: _Hud(
+                          engine: _engine,
+                          run: _cfg.run,
+                          survive: _cfg.survive,
+                          endless: _cfg.endless,
+                          coop: _cfg.coop,
+                        ),
                     ),
                     if (_bannerFrames > 0)
                       Positioned(
@@ -621,7 +693,9 @@ class _Hud extends StatelessWidget {
   final MatchEngine engine;
   final ArcadeRun? run;
   final SurviveRun? survive;
-  const _Hud({required this.engine, this.run, this.survive});
+  final EndlessRun? endless;
+  final CoopRun? coop;
+  const _Hud({required this.engine, this.run, this.survive, this.endless, this.coop});
 
   @override
   Widget build(BuildContext context) {
@@ -651,7 +725,8 @@ class _Hud extends StatelessWidget {
                 ),
               ),
               child: Text(
-                '${snap.secondsLeft}',
+                // Endless has no round timer: the wave ends on KO, not time.
+                endless != null ? '\u221e' : '${snap.secondsLeft}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
@@ -693,10 +768,31 @@ class _Hud extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+          )
+        else if (endless != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              'ENDLESS  WAVE ${endless!.wave}'
+              '${_partnerHud(coop)}',
+              style: const TextStyle(
+                color: BrawlerColors.gold,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
       ],
     );
   }
+}
+
+/// The 2P co-op partner's status on the endless HUD line. Empty for 1P.
+String _partnerHud(CoopRun? coop) {
+  if (coop == null) return '';
+  if (coop.partnerGone) return '   PARTNER NOT LINKED';
+  if (coop.partnerDown) return '   PARTNER DOWN';
+  return '   PARTNER WAVE ${coop.partnerWave}';
 }
 
 class _SideBars extends StatelessWidget {

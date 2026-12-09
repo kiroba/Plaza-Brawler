@@ -220,6 +220,13 @@ class _TitleScreenState extends State<TitleScreen> {
                   textColor: Colors.black,
                   onPressed: () => ArcadeFlow.startSurvive(),
                 ),
+                _MenuItem(
+                  'ENDLESS',
+                  icon: Icons.waves,
+                  color: const Color(0xFFB388FF),
+                  textColor: Colors.black,
+                  onPressed: () => ArcadeFlow.startEndless(),
+                ),
                 if (!kiosk)
                   _MenuItem(
                     'PLAY TOGETHER',

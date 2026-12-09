@@ -4,10 +4,17 @@
 // element specials (incl. the Undertow projectile), best-of-3 rounds with a 60 s timer, match summary
 // events and a deterministic stateBytes()/stateHash() for lockstep later.
 // Started from Gemini's match_engine.dart; numbers and hit logic were brought in line with the spec.
+// Endless (Dec 5, 2026): the same engine also runs waves — extra opponents
+// on screen at once (up to 3, boss + minions past that), ground items, and
+// the game-wide projectile special combo. In endless mode there are no
+// rounds and no round timer: a wave ends when every enemy is KO'd.
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'combo_special.dart';
+import 'endless.dart';
 import 'fighter.dart';
 import 'input.dart';
 import 'moves.dart';
@@ -136,11 +143,25 @@ class MatchSnapshot {
   int get round => _e.round;
   int get roundFramesLeft => _e.roundFramesLeft;
   int get secondsLeft => (_e.roundFramesLeft + 59) ~/ 60;
-  FighterState fighter(int side) => side == 0 ? _e.p1 : _e.p2;
+
+  /// Combatant by index: 0 is P1, 1 is P2, 2+ are the Endless extras.
+  FighterState fighterAt(int index) => _e.fighterAt(index);
+
+  FighterState fighter(int side) => _e.fighterAt(side);
+
+  /// The opponent of [side]: P2 for P1, P1 for everyone else (the extras
+  /// all fight the player).
   FighterState opponentOf(int side) => side == 0 ? _e.p2 : _e.p1;
 
-  /// The 2v1 ally in this engine, or null in a plain 1v1 duel.
-  FighterState? get ally => _e.ally;
+  /// Every fighter in this engine, P1 first.
+  List<FighterState> get combatants => _e.combatants;
+
+  /// The Endless extra opponents (empty in a 1v1).
+  List<FighterState> get extras => List.unmodifiable(_e.extras);
+
+  /// The Endless items on the arena floor (empty outside endless mode).
+  List<EndlessItem> get items => List.unmodifiable(_e.items);
+
   List<Projectile> get projectiles => List.unmodifiable(_e.projectiles);
   int wins(int side) => _e.wins[side];
   double distance() => (_e.p1.x - _e.p2.x).abs();
@@ -199,19 +220,61 @@ class MatchEngine {
   final FighterState p1;
   final FighterState p2;
 
-  /// 2v1 Finish (2v2): the fighter who joined this duel after winning
-  /// their own. Null in every 1v1 engine. [allySide] is the side the ally
-  /// fights on; [allyInput] drives them (local touch/keyboard, a bot, or
-  /// a remote peer's lockstep input).
-  FighterState? ally;
-  int allySide = -1;
-  InputSource? allyInput;
+  /// Endless extra opponents (wave 2+ and boss minions). Empty in a 1v1.
+  /// [extraInputs] drives them, index-matched (null = stands idle).
+  final List<FighterState> extras = [];
+  final List<InputSource?> extraInputs = [];
 
   InputSource? input1;
   // PvP hook: in the multiplayer PR, input2 becomes a RemoteInput fed by the lockstep buffer.
   InputSource? input2;
   final int seed;
   final String mode;
+
+  /// True in endless mode ('endless'): no rounds, no round timer.
+  bool get endlessMode => mode == 'endless';
+
+  /// Every fighter in this engine, P1 first.
+  List<FighterState> get combatants => [p1, p2, ...extras];
+
+  /// The fighters opposing P1 (P2 plus the extras), alive or KO'd.
+  List<FighterState> get enemies => [p2, ...extras];
+
+  /// Combatant by index: 0 is P1, 1 is P2, 2+ are the extras.
+  FighterState fighterAt(int index) =>
+      index == 0 ? p1 : index == 1 ? p2 : extras[index - 2];
+
+  /// The combatant index of [f] (0/1 for the main two, 2+ for extras).
+  int combatantIndex(FighterState f) =>
+      f == p1 ? 0 : f == p2 ? 1 : 2 + extras.indexOf(f);
+
+  /// Enemies still standing.
+  int get enemiesAlive => enemies.where((f) => !f.isKo).length;
+
+  /// Enemies beaten so far this wave.
+  int get enemiesKo => enemies.where((f) => f.isKo).length;
+
+  /// True once every enemy in the wave is KO'd (endless mode only).
+  bool waveCleared = false;
+
+  /// True when P2 is the Ophiuchus boss (a boss wave).
+  bool get hasBoss => p2.def.isBoss;
+
+  /// Ground items in this endless wave (empty outside endless mode).
+  final List<EndlessItem> items = [];
+
+  /// Ticks since the last time-triggered item spawn.
+  int _itemTimer = 0;
+
+  /// Opponents beaten before this wave (set by the driver at wave start):
+  /// the every-5th-kill item trigger counts across the whole run, not one wave.
+  int endlessKillBase = 0;
+
+  /// The total kill count the last kill-triggered item spawned at.
+  int _killMilestone = 0;
+
+  /// Seeded item randomness (spawn kind, position, buff durations).
+  late final Random _itemRng;
 
   int frame = 0;
   MatchPhase phase = MatchPhase.intro;
@@ -240,6 +303,7 @@ class MatchEngine {
     this.mode = 'quick',
   }) : p1 = FighterState(p1, x: startX1, facingRight: true),
        p2 = FighterState(p2, x: startX2, facingRight: false) {
+    _itemRng = Random(seed ^ 0xE7715);
     _events.add(
       MatchEvent('FIGHTER_MATCH_START', {
         'mode': mode,
@@ -255,48 +319,45 @@ class MatchEngine {
   bool get isOver => phase == MatchPhase.matchOver;
   FighterState fighter(int side) => side == 0 ? p1 : p2;
 
-  /// 2v1 Finish join: [def]'s fighter enters this duel on [side] at the
-  /// edge of the ring, carrying [hp] health from the duel they just won
-  /// (no heal, no reset). Throws when an ally is already in this duel.
-  /// The ally fights with [input] (null = stands idle).
-  void joinAlly(
+  /// Adds an Endless extra opponent mid-fight or before it starts (wave 2+
+  /// opponents, boss minions). [hpScale]/[damageScale] are the wave's
+  /// scaling (1.0 early, rising after wave 3). [x] is the spawn position;
+  /// without it the extra steps in beside P2. [input] drives them (null =
+  /// stands idle).
+  void addExtra(
     FighterDef def, {
-    required int side,
-    required int hp,
+    double hpScale = 1.0,
+    double damageScale = 1.0,
     InputSource? input,
+    double? x,
   }) {
-    if (ally != null) throw StateError('This duel already has an ally.');
-    if (side != 0 && side != 1) throw ArgumentError('side must be 0 or 1');
-    final x = side == 0 ? minX + 40 : maxX - 40;
-    ally = FighterState(def, x: x, facingRight: side == 0);
-    ally!.hp = hp.clamp(0, ally!.maxHp);
-    allySide = side;
-    allyInput = input;
+    final spawnX = x ?? (maxX - 90 - 40.0 * extras.length);
+    final state = FighterState(
+      def,
+      x: spawnX.clamp(minX, maxX),
+      facingRight: false,
+    );
+    state.hpScale = hpScale;
+    state.damageScale = damageScale;
+    state.hp = state.maxHp;
+    extras.add(state);
+    extraInputs.add(input);
   }
 
-  /// Which side [f] fights on: 0, 1, or the ally's side.
-  int sideOf(FighterState f) => f == p1 ? 0 : f == p2 ? 1 : allySide;
-
-  /// The HitFx defender index for [f]: 0/1 for the main fighters, 2 for
-  /// the 2v1 ally (the 1v1 screen ignores index 2).
-  int fxSide(FighterState f) => f == ally ? 2 : sideOf(f);
-
-  /// Every fighter in this engine, main two first.
-  List<FighterState> get combatants =>
-      ally == null ? [p1, p2] : [p1, p2, ally!];
-
-  /// The fighters on [side] (one, or two once an ally has joined).
-  List<FighterState> fightersOn(int side) =>
-      combatants.where((f) => sideOf(f) == side).toList();
-
-  /// The lone fighter opposite the ally's side, or null with no ally.
-  FighterState? get loneFighter =>
-      ally == null ? null : fighter(1 - allySide);
-
-  /// Total remaining health fraction of one side (one fighter's fraction
-  /// in a 1v1; the sum of both in a 2v1).
-  double sideHpFraction(int side) =>
-      fightersOn(side).fold(0.0, (sum, f) => sum + f.hpFraction);
+  /// The nearest living enemy to [a] (P1's target), or null when none stands.
+  FighterState? _nearestEnemy(FighterState a) {
+    FighterState? best;
+    var bestDx = double.infinity;
+    for (final e in enemies) {
+      if (e.isKo) continue;
+      final dx = (e.x - a.x).abs();
+      if (dx < bestDx) {
+        bestDx = dx;
+        best = e;
+      }
+    }
+    return best;
+  }
 
   /// Events since the last call (the UI signs them with omniNode.dispatchEvent).
   List<MatchEvent> drainEvents() {
@@ -305,20 +366,25 @@ class MatchEngine {
     return out;
   }
 
-  /// One 60 Hz step, polling both input sources.
+  /// One 60 Hz step, polling all input sources.
   void tick() {
     final a = input1?.poll(snapshot) ?? FighterIntent.none;
     final b = input2?.poll(snapshot) ?? FighterIntent.none;
-    final c = ally == null
-        ? FighterIntent.none
-        : allyInput?.poll(snapshot) ?? FighterIntent.none;
-    tickWith(a, b, c);
+    final extraIntents = [
+      for (var i = 0; i < extras.length; i++)
+        extraInputs[i]?.poll(snapshot) ?? FighterIntent.none,
+    ];
+    tickWith(a, b, extraIntents);
   }
 
   /// One 60 Hz step with explicit intents (tests, replays, lockstep).
-  /// [allyBits] drives the 2v1 ally when one has joined; ignored otherwise.
-  void tickWith(FighterIntent a, FighterIntent b,
-      [FighterIntent allyBits = FighterIntent.none]) {
+  /// [extraIntents] drives the Endless extras, index-matched; ignored
+  /// when there are none.
+  void tickWith(
+    FighterIntent a,
+    FighterIntent b, [
+    List<FighterIntent> extraIntents = const [],
+  ]) {
     fx.clear();
     if (phase == MatchPhase.matchOver) return;
     frame++;
@@ -327,7 +393,11 @@ class MatchEngine {
         phaseFrames++;
         p1.prevBits = a.bits;
         p2.prevBits = b.bits;
-        if (ally != null) ally!.prevBits = allyBits.bits;
+        for (var i = 0; i < extras.length; i++) {
+          extras[i].prevBits = i < extraIntents.length
+              ? extraIntents[i].bits
+              : 0;
+        }
         if (phaseFrames >= introFrames) {
           phase = MatchPhase.fight;
           phaseFrames = 0;
@@ -335,9 +405,9 @@ class MatchEngine {
         return;
       case MatchPhase.roundOver:
         phaseFrames++;
-        _physics(p1);
-        _physics(p2);
-        if (ally != null) _physics(ally!);
+        for (final f in combatants) {
+          _physics(f);
+        }
         if (phaseFrames >= roundOverFrames) _afterRound();
         return;
       case MatchPhase.matchOver:
@@ -346,37 +416,30 @@ class MatchEngine {
         break;
     }
 
-    p1.stunEndedTick = false;
-    p2.stunEndedTick = false;
-    if (ally != null) ally!.stunEndedTick = false;
-    if (p1.bulwarkFrames > 0) p1.bulwarkFrames--;
-    if (p2.bulwarkFrames > 0) p2.bulwarkFrames--;
-    if (ally != null && ally!.bulwarkFrames > 0) ally!.bulwarkFrames--;
-    roundFramesLeft--;
-    _face(p1, p2);
-    _face(p2, p1);
-    if (ally == null) {
-      _act(p1, a, p2);
-      _act(p2, b, p1);
-    } else {
-      // 2v1: the lone fighter acts against whichever enemy is nearest.
-      final al = ally!;
-      final lone = loneFighter!;
-      final partner = fighter(allySide);
-      final loneIntent = allySide == 0 ? b : a;
-      final partnerIntent = allySide == 0 ? a : b;
-      final nearest = (al.x - lone.x).abs() < (partner.x - lone.x).abs()
-          ? al
-          : partner;
-      _face(al, lone);
-      _face(lone, nearest);
-      _act(partner, partnerIntent, lone);
-      _act(lone, loneIntent, nearest);
-      _act(al, allyBits, lone);
+    for (final f in combatants) {
+      f.stunEndedTick = false;
+      if (f.bulwarkFrames > 0) f.bulwarkFrames--;
+      if (f.fistFrames > 0) f.fistFrames--;
+      if (f.shieldFrames > 0) f.shieldFrames--;
     }
-    _physics(p1);
-    _physics(p2);
-    if (ally != null) _physics(ally!);
+    // Endless waves have no round timer: the wave ends on KO, not on time.
+    if (!endlessMode) roundFramesLeft--;
+    final nearest = _nearestEnemy(p1);
+    _face(p1, nearest ?? p2);
+    for (final e in enemies) {
+      _face(e, p1);
+    }
+    _act(p1, a, nearest ?? p2);
+    _act(p2, b, p1);
+    for (var i = 0; i < extras.length; i++) {
+      final intent = i < extraIntents.length
+          ? extraIntents[i]
+          : FighterIntent.none;
+      _act(extras[i], intent, p1);
+    }
+    for (final f in combatants) {
+      _physics(f);
+    }
     _separate();
     _moveProjectiles();
     _tickZones();
@@ -384,27 +447,23 @@ class MatchEngine {
     // Collect both sides' hits against the same positions, then apply (so hits can trade).
     // In a 2v1 the ally also strikes the lone fighter, and the lone fighter strikes the ally.
     final hits = <_Hit>[
-      ..._meleeHitsFor(p1, p2, 0),
-      ..._meleeHitsFor(p2, p1, 1),
-      if (ally != null) ..._meleeHitsFor(ally!, loneFighter!, allySide),
-      if (ally != null)
-        ..._meleeHitsFor(loneFighter!, ally!, 1 - allySide),
+      if (nearest != null) ..._meleeHitsFor(p1, nearest),
+      ..._meleeHitsFor(p2, p1),
+      for (final e in extras) ..._meleeHitsFor(e, p1),
       ..._projectileHits(),
     ];
     for (final h in hits) {
       _apply(h);
     }
     _resolveThrows();
-    // A combo ends when none of its defender's enemies is still reeling (the bonus banks).
-    for (final atk in combatants) {
-      if (atk.combo <= 0) continue;
-      final enemies = fightersOn(1 - sideOf(atk));
-      if (enemies.every(
-        (d) => d.action != FighterAction.hitstun && !d.isKo,
-      )) {
-        _endCombo(atk);
+    // A combo ends when its defender is no longer reeling (the bonus banks).
+    for (final f in combatants) {
+      final d = f == p1 ? (_nearestEnemy(p1) ?? p2) : p1;
+      if (f.combo > 0 && d.action != FighterAction.hitstun && !d.isKo) {
+        _endCombo(f);
       }
     }
+    _endlessItemsTick();
     _checkRoundEnd();
   }
 
@@ -488,6 +547,7 @@ class MatchEngine {
     final bits = intent.bits;
     final pressed = bits & ~f.prevBits;
     f.prevBits = bits;
+    _trackCombo(f, pressed);
     if (pressed & FighterIntent.throwBtn != 0) f.lastThrowPressFrame = frame;
     const bufferable =
         FighterIntent.hp |
@@ -711,6 +771,150 @@ class MatchEngine {
     return 'neutral';
   }
 
+  /// The direction [pressed] just started, relative to [f]'s facing:
+  /// 'forward', 'back', 'down', 'up', or '' when no direction was pressed.
+  String _pressedDir(FighterState f, int pressed) {
+    final fwd = f.facingRight ? FighterIntent.right : FighterIntent.left;
+    final back = f.facingRight ? FighterIntent.left : FighterIntent.right;
+    if (pressed & FighterIntent.crouch != 0) return 'down';
+    if (pressed & fwd != 0) return 'forward';
+    if (pressed & back != 0) return 'back';
+    if (pressed & FighterIntent.up != 0) return 'up';
+    return '';
+  }
+
+  /// The projectile special combo (Dec 5, 2026, game-wide): direction, then
+  /// LP, HP, LK in that order, at most 1 s between presses. The direction
+  /// is this fighter's assigned one ([ComboSpecial.directionFor]). A wrong
+  /// attack button out of order, or a gap over the window, resets the
+  /// sequence. Completing it with at least 25% meter fires the blast.
+  void _trackCombo(FighterState f, int pressed) {
+    if (f.isKo) return;
+    if (f.comboStage > 0 &&
+        frame - f.comboFrame > ComboSpecial.windowFrames) {
+      f.comboStage = 0;
+    }
+    if (f.comboStage == 0) {
+      if (_pressedDir(f, pressed) == ComboSpecial.directionFor(f.def.sign)) {
+        f.comboStage = 1;
+        f.comboFrame = frame;
+      }
+      return;
+    }
+    final want = switch (f.comboStage) {
+      1 => FighterIntent.lp,
+      2 => FighterIntent.hp,
+      _ => FighterIntent.lk,
+    };
+    if (pressed & want != 0) {
+      f.comboFrame = frame;
+      if (f.comboStage == 3) {
+        f.comboStage = 0;
+        _fireCombo(f);
+      } else {
+        f.comboStage++;
+      }
+      return;
+    }
+    // A different attack button out of order breaks the sequence. Movement
+    // directions do not: walking between presses is normal play.
+    if (pressed &
+            (FighterIntent.lp |
+                FighterIntent.hp |
+                FighterIntent.lk |
+                FighterIntent.hk) !=
+        0) {
+      f.comboStage = 0;
+    }
+  }
+
+  void _fireCombo(FighterState f) {
+    if (f.meter < ComboSpecial.meterCost) return;
+    f.meter -= ComboSpecial.meterCost;
+    f.specialsUsed++;
+    projectiles.add(
+      Projectile(
+        owner: combatantIndex(f),
+        specialId: ComboSpecial.blastId,
+        x: f.x + (f.facingRight ? 30 : -30),
+        y: 30,
+        dir: f.facingRight ? 1 : -1,
+        speed: ComboSpecial.blast.projectileSpeed,
+        life: ComboSpecial.blast.projectileLife,
+      ),
+    );
+    _events.add(
+      MatchEvent('FIGHTER_COMBO_BLAST', {
+        'mode': mode,
+        'sign': f.def.sign,
+        'meter': f.meter,
+      }),
+    );
+  }
+
+  /// Endless items (mode 'endless' only): a time trigger every 30 s and a
+  /// kill trigger every 5th opponent KO'd, each spawning a random item;
+  /// walk-over pickup within range while grounded.
+  void _endlessItemsTick() {
+    if (!endlessMode || phase != MatchPhase.fight) return;
+    _itemTimer++;
+    if (_itemTimer >= EndlessTuning.timeSpawnFrames) {
+      _itemTimer = 0;
+      _spawnItem();
+    }
+    final kills = endlessKillBase + enemiesKo;
+    if (kills > 0 &&
+        kills % EndlessTuning.killSpawnEvery == 0 &&
+        kills != _killMilestone) {
+      _killMilestone = kills;
+      _spawnItem();
+    }
+    if (p1.isKo || !p1.grounded) return;
+    for (final item in List.of(items)) {
+      if ((p1.x - item.x).abs() <= EndlessTuning.pickupRange) {
+        _applyItem(item);
+        items.remove(item);
+      }
+    }
+  }
+
+  void _spawnItem() {
+    final kind = EndlessItemKind.values[_itemRng.nextInt(
+      EndlessItemKind.values.length,
+    )];
+    final x = minX + 40 + _itemRng.nextDouble() * (maxX - minX - 80);
+    items.add(EndlessItem(kind: kind, x: x));
+  }
+
+  /// Applies a picked-up item to P1. Hearts heal at once; fist and shield
+  /// run for a random 8–16 s (their durations vary per pickup, Dec 5).
+  void _applyItem(EndlessItem item) {
+    switch (item.kind) {
+      case EndlessItemKind.smallHeart:
+        p1.hp = _ci(p1.hp + EndlessTuning.smallHeartHeal, 0, p1.maxHp);
+      case EndlessItemKind.bigHeart:
+        p1.hp = _ci(p1.hp + EndlessTuning.bigHeartHeal, 0, p1.maxHp);
+      case EndlessItemKind.fist:
+        p1.fistFrames =
+            EndlessTuning.buffMinFrames +
+            _itemRng.nextInt(
+              EndlessTuning.buffMaxFrames - EndlessTuning.buffMinFrames,
+            );
+      case EndlessItemKind.shield:
+        p1.shieldFrames =
+            EndlessTuning.buffMinFrames +
+            _itemRng.nextInt(
+              EndlessTuning.buffMaxFrames - EndlessTuning.buffMinFrames,
+            );
+    }
+    _events.add(
+      MatchEvent('FIGHTER_ITEM_PICKUP', {
+        'mode': mode,
+        'kind': item.kind.name,
+      }),
+    );
+  }
+
   void _startSpecial(FighterState f, FighterIntent intent) {
     f.meter -= Moves.meterMax;
     f.specialsUsed++;
@@ -878,21 +1082,21 @@ class MatchEngine {
   }
 
   void _separate() {
-    // Every pair of fighters keeps its distance (a 2v1 ally included).
-    for (var i = 0; i < combatants.length; i++) {
-      for (var j = i + 1; j < combatants.length; j++) {
-        _separatePair(combatants[i], combatants[j]);
+    final all = combatants;
+    for (var i = 0; i < all.length; i++) {
+      for (var j = i + 1; j < all.length; j++) {
+        _separatePair(all[i], all[j]);
       }
     }
   }
 
-  void _separatePair(FighterState f1, FighterState f2) {
-    final dx = f2.x - f1.x;
-    if (dx.abs() >= minSpacing || (f1.y - f2.y).abs() > 60) return;
-    final p1Left = dx > 0 || (dx == 0 && f1.facingRight);
+  void _separatePair(FighterState a, FighterState b) {
+    final dx = b.x - a.x;
+    if (dx.abs() >= minSpacing || (a.y - b.y).abs() > 60) return;
+    final aLeft = dx > 0 || (dx == 0 && a.facingRight);
     final overlap = (minSpacing - dx.abs()) / 2;
-    final l = p1Left ? f1 : f2;
-    final r = p1Left ? f2 : f1;
+    final l = aLeft ? a : b;
+    final r = aLeft ? b : a;
     l.x -= overlap;
     r.x += overlap;
     if (l.x < minX) {
@@ -961,9 +1165,9 @@ class MatchEngine {
 
   // ---------------------------------------------------------------- hits
 
-  /// Melee hits from attacker [a] against defender [d] ([attackerSide] is
-  /// the side [a] fights on, for the hit record).
-  List<_Hit> _meleeHitsFor(FighterState a, FighterState d, int attackerSide) {
+  /// One attacker's melee hit against [d] (their nearest enemy, or P1 for
+  /// an enemy attacker). Unchanged for a 1v1: P1 vs P2 and P2 vs P1.
+  List<_Hit> _meleeHitsFor(FighterState a, FighterState d) {
     // Throws never strike: they resolve in _resolveThrows, after strikes.
     if (a.action == FighterAction.throwing) return const [];
     if (!a.isAttacking || d.isKo) return const [];
@@ -1008,7 +1212,7 @@ class MatchEngine {
     }
     return [
       _Hit(
-        attacker: attackerSide,
+        attacker: combatantIndex(a),
         a: a,
         d: d,
         move: m,
@@ -1027,33 +1231,43 @@ class MatchEngine {
     for (final p in projectiles) {
       if (p.life <= 0) continue;
       final s = Specials.byId(p.specialId);
-      final a = p.fromAlly && ally != null ? ally! : fighter(p.owner);
-      // A projectile can hit any enemy fighter in range (a 2v1 ally included).
-      for (final d in fightersOn(1 - p.owner)) {
+      final a = fighterAt(p.owner);
+      // A P1 projectile can hit any living enemy in its path; an enemy's
+      // projectile only ever threatens P1.
+      final defenders = p.owner == 0
+          ? enemies.where((f) => !f.isKo).toList()
+          : [p1];
+      FighterState? hit;
+      var bestDx = double.infinity;
+      for (final d in defenders) {
         if (d.isKo) continue;
         // Fissure's crack runs along the ground: it whiffs airborne completely.
         final heightOk = s.kind == SpecialKind.groundCrack
             ? d.grounded
             : d.y <= s.move.reachUp;
-        if ((p.x - d.x).abs() <= s.move.range && heightOk) {
-          out.add(
-            _Hit(
-              attacker: p.owner,
-              a: a,
-              d: d,
-              move: s.move,
-              dir: p.dir,
-              originX: p.x - p.dir * 10,
-              special: true,
-              pull: s.pull,
-              melee: false,
-              guardWeight: s.move.guardWeight,
-            ),
-          );
-          p.life = 0;
-          break;
+        final dx = (p.x - d.x).abs();
+        if (dx <= s.move.range && heightOk && dx < bestDx) {
+          bestDx = dx;
+          hit = d;
         }
       }
+      final d = hit;
+      if (d == null) continue;
+      out.add(
+        _Hit(
+          attacker: p.owner,
+          a: a,
+          d: d,
+          move: s.move,
+          dir: p.dir,
+          originX: p.x - p.dir * 10,
+          special: true,
+          pull: s.pull,
+          melee: false,
+          guardWeight: s.move.guardWeight,
+        ),
+      );
+      p.life = 0;
     }
     projectiles.removeWhere((p) => p.life <= 0);
     return out;
@@ -1068,9 +1282,10 @@ class MatchEngine {
   /// is throwing themselves) techs it: both reset to neutral, small pushback,
   /// no damage.
   void _resolveThrows() {
-    // Every fighter can throw, against their nearest enemy in range
-    // (a 2v1 ally included, on either side of the grab).
     for (final a in combatants) {
+      // P1 throws the nearest enemy; every enemy throws P1.
+      final d = a == p1 ? _nearestEnemy(p1) : p1;
+      if (d == null) continue;
       if (a.action != FighterAction.throwing || a.moveHits > 0) continue;
       const m = Moves.throwMove;
       if (!m.isActiveAt(a.actionFrames) || !a.grounded) continue;
@@ -1108,7 +1323,7 @@ class MatchEngine {
         d.x = _clampX(d.x + dir * Moves.throwTechPushback);
         fx.add(
           HitFx(
-            defender: fxSide(d),
+            defender: combatantIndex(d),
             blocked: false,
             heavy: false,
             special: false,
@@ -1138,7 +1353,7 @@ class MatchEngine {
       if (d.hp <= 0) _ko(d);
       fx.add(
         HitFx(
-          defender: fxSide(d),
+          defender: combatantIndex(d),
           blocked: false,
           heavy: true,
           special: false,
@@ -1149,8 +1364,13 @@ class MatchEngine {
     }
   }
 
-  int _damage(FighterState a, MoveData m) =>
-      (m.damage * a.def.stats.damageMultiplier).round();
+  /// Base damage for [a]'s [m]: the move's damage, the attacker's power
+  /// multiplier, the Endless wave scale, and the fist buff while active.
+  int _damage(FighterState a, MoveData m) => (m.damage *
+          a.def.stats.damageMultiplier *
+          a.damageScale *
+          (a.fistFrames > 0 ? EndlessTuning.fistDamageBonus : 1.0))
+      .round();
 
   void _apply(_Hit h) {
     final a = h.a, d = h.d;
@@ -1159,7 +1379,11 @@ class MatchEngine {
       a.moveHits++;
       a.lastHitFrame = a.actionFrames;
     }
-    final dmg = _damage(a, h.move);
+    // Shield (Endless item): the defender takes less damage while active.
+    var dmg = _damage(a, h.move);
+    if (d.shieldFrames > 0) {
+      dmg = (dmg * EndlessTuning.shieldDamageTaken).round();
+    }
     final facesAttacker = d.facingRight == (h.originX > d.x);
     // The high/low rule: lows are blocked only crouching, overheads only standing,
     // mids either way. Wrong stance = the hit lands clean.
@@ -1212,7 +1436,7 @@ class MatchEngine {
       if (d.hp <= 0) _ko(d);
       fx.add(
         HitFx(
-          defender: fxSide(d),
+          defender: combatantIndex(d),
           blocked: true,
           heavy: h.heavy,
           special: h.special,
@@ -1263,7 +1487,7 @@ class MatchEngine {
     if (d.hp <= 0) _ko(d);
     fx.add(
       HitFx(
-        defender: fxSide(d),
+        defender: combatantIndex(d),
         blocked: false,
         heavy: h.heavy,
         special: h.special,
@@ -1283,13 +1507,43 @@ class MatchEngine {
   // ---------------------------------------------------------------- rounds
 
   void _checkRoundEnd() {
-    // A side is out when every fighter on it is KO'd (one in a 1v1, two
-    // in a 2v1). On a timeout the side with more total remaining health
-    // wins the round.
-    final sideKo = [
-      fightersOn(0).every((f) => f.hp <= 0),
-      fightersOn(1).every((f) => f.hp <= 0),
-    ];
+    if (endlessMode) {
+      // Endless waves have no rounds and no timer: the wave ends when every
+      // enemy is KO'd, the run ends when the player is KO'd.
+      if (p1.isKo) {
+        _endCombo(p1);
+        _endCombo(p2);
+        for (final e in extras) {
+          _endCombo(e);
+        }
+        phase = MatchPhase.matchOver;
+        matchWinner = 1;
+        projectiles.clear();
+        zones.clear();
+        _events.add(MatchEvent('FIGHTER_MATCH_END', summary()));
+        return;
+      }
+      if (enemiesAlive == 0) {
+        _endCombo(p1);
+        _endCombo(p2);
+        for (final e in extras) {
+          _endCombo(e);
+        }
+        waveCleared = true;
+        phase = MatchPhase.matchOver;
+        matchWinner = 0;
+        projectiles.clear();
+        zones.clear();
+        _events.add(
+          MatchEvent('FIGHTER_WAVE_END', {
+            'mode': mode,
+            'wave_cleared': true,
+          }),
+        );
+      }
+      return;
+    }
+    final ko1 = p1.hp <= 0, ko2 = p2.hp <= 0;
     int? winner;
     bool ko;
     if (sideKo[0] || sideKo[1]) {
@@ -1415,7 +1669,8 @@ class MatchEngine {
     i32(wins[0]);
     i32(wins[1]);
     i32(results.length);
-    for (final f in [p1, p2]) {
+    i32(combatants.length);
+    for (final f in combatants) {
       f64(f.x);
       f64(f.y);
       f64(f.vy);
@@ -1455,6 +1710,12 @@ class MatchEngine {
       i32(f.guardBreaks);
       i32(f.damageDealt);
       i32(f.bulwarkFrames);
+      f64(f.damageScale);
+      f64(f.hpScale);
+      i32(f.fistFrames);
+      i32(f.shieldFrames);
+      i32(f.comboStage);
+      i32(f.comboFrame);
     }
     i32(projectiles.length);
     for (final p in projectiles) {
@@ -1472,52 +1733,14 @@ class MatchEngine {
       f64(z.x);
       i32(z.framesLeft);
     }
-    // 2v1 ally, appended last so a 1v1 engine's bytes are unchanged: a
-    // presence flag, then the ally's state when one has joined.
-    i32(ally == null ? 0 : 1);
-    if (ally != null) {
-      final f = ally!;
-      f64(f.x);
-      f64(f.y);
-      f64(f.vy);
-      f64(f.vx);
-      i32(f.hp);
-      i32(f.meter);
-      i32(f.action.index);
-      i32(f.actionFrames);
-      i32(f.facingRight ? 1 : 0);
-      i32(allySide);
-      i32(f.blocking ? 1 : 0);
-      i32(f.crouching ? 1 : 0);
-      i32(f.stunFrames);
-      i32(f.chain);
-      i32(f.combo);
-      i32(f.comboLpTail);
-      str(f.finisher);
-      i32(f.comboScore);
-      i32(f.bestCombo);
-      i32(f.stunEndedTick ? 1 : 0);
-      i32(f.moveHits);
-      i32(f.lastHitFrame);
-      i32(f.lag);
-      i32(f.blockedAt.length);
-      for (final t in f.blockedAt) {
-        i32(t);
-      }
-      i32(f.specialCursor);
-      str(f.activeSpecial);
-      i32(f.airAttack ? 1 : 0);
-      i32(f.prevBits);
-      i32(f.bufBits);
-      i32(f.bufFrames);
-      i32(f.lastThrowPressFrame);
-      i32(f.hitsLanded);
-      i32(f.hitsBlocked);
-      i32(f.specialsUsed);
-      i32(f.guardBreaks);
-      i32(f.damageDealt);
-      i32(f.bulwarkFrames);
+    i32(items.length);
+    for (final item in items) {
+      i32(item.kind.index);
+      f64(item.x);
     }
+    i32(_itemTimer);
+    i32(_killMilestone);
+    i32(waveCleared ? 1 : 0);
     return b.toBytes();
   }
 
