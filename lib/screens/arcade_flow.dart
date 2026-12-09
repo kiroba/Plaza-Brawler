@@ -180,9 +180,9 @@ class ArcadeFlow {
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => AlertDialog(
+      builder: (c) => flutter_material.AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const Text(
+        title: const flutter_material.Text(
           'CONTINUE?',
           style: TextStyle(
             color: BrawlerColors.gold,
@@ -192,16 +192,16 @@ class ArcadeFlow {
         content: Text(
           'Continues left: ${run.continuesLeft}\nScore so far: ${run.score}\n'
           'Continuing refights this opponent.',
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: flutter_material.Colors.white),
         ),
         actions: [
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('END RUN'),
+            child: const flutter_material.Text('END RUN'),
           ),
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('CONTINUE'),
+            child: const flutter_material.Text('CONTINUE'),
           ),
         ],
       ),
@@ -218,28 +218,28 @@ class ArcadeFlow {
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => AlertDialog(
+      builder: (c) => flutter_material.AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const Text(
+        title: const flutter_material.Text(
           'ENDLESS — HOW MANY PLAYERS?',
           style: TextStyle(
             color: BrawlerColors.gold,
             fontWeight: FontWeight.w900,
           ),
         ),
-        content: const Text(
+        content: const flutter_material.Text(
           '1 player fights the waves alone.\n'
           '2 players fight side by side, each on their own phone.',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: flutter_material.Colors.white),
         ),
         actions: [
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, 1),
-            child: const Text('1 PLAYER'),
+            child: const flutter_material.Text('1 PLAYER'),
           ),
-          TextButton(
+          flutter_material.TextButton(
             onPressed: () => Navigator.pop(c, 2),
-            child: const Text('2 PLAYERS'),
+            child: const flutter_material.Text('2 PLAYERS'),
           ),
         ],
       ),
