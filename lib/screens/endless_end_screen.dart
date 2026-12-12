@@ -1,7 +1,7 @@
 // End of an Endless run. Real: waves cleared, opponents beaten, fighter,
 // Run again / Menu. Pops 'again' or 'menu'. Endless has no final win — a
 // run ends when the player is down (1P) or both players are down (2P).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../game/endless.dart';
 import 'brawler_ui.dart';
