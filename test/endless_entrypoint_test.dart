@@ -11,7 +11,7 @@
 // answers it, or setChosenSign would park the flow forever. The flow
 // guard is released in tearDown: each test abandons its flow at the
 // fight screen, and without the reset the next tap would be ignored.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

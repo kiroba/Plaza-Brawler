@@ -39,6 +39,7 @@ class Routes {
   static const dialog = 'dialog';
   static const settings = 'settings';
   static const pvp = 'pvp';
+  static const playTogether = 'play_together';
   static const surviveEnd = 'survive_end';
   static const endlessEnd = 'endless_end';
   static const teamMode = 'team_mode';

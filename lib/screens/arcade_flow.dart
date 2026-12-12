@@ -7,7 +7,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/material.dart' as flutter_material;
 
 import '../app_state.dart';
 import '../game/arcade.dart';
@@ -176,13 +175,13 @@ class ArcadeFlow {
   static Future<bool?> _askContinue(ArcadeRun run) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return flutter_material.showDialog<bool>(
+    return showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => flutter_material.AlertDialog(
+      builder: (c) => AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const flutter_material.Text(
+        title: const Text(
           'CONTINUE?',
           style: TextStyle(
             color: BrawlerColors.gold,
@@ -192,16 +191,16 @@ class ArcadeFlow {
         content: Text(
           'Continues left: ${run.continuesLeft}\nScore so far: ${run.score}\n'
           'Continuing refights this opponent.',
-          style: const TextStyle(color: flutter_material.Colors.white),
+          style: const TextStyle(color: Colors.white),
         ),
         actions: [
-          flutter_material.TextButton(
+          TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const flutter_material.Text('END RUN'),
+            child: const Text('END RUN'),
           ),
-          flutter_material.TextButton(
+          TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const flutter_material.Text('CONTINUE'),
+            child: const Text('CONTINUE'),
           ),
         ],
       ),
@@ -214,32 +213,32 @@ class ArcadeFlow {
   static Future<int?> _askPlayers() async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return null;
-    return flutter_material.showDialog<int>(
+    return showDialog<int>(
       context: ctx,
       barrierDismissible: false,
       routeSettings: const RouteSettings(name: Routes.dialog),
-      builder: (c) => flutter_material.AlertDialog(
+      builder: (c) => AlertDialog(
         backgroundColor: BrawlerColors.panel,
-        title: const flutter_material.Text(
+        title: const Text(
           'ENDLESS — HOW MANY PLAYERS?',
           style: TextStyle(
             color: BrawlerColors.gold,
             fontWeight: FontWeight.w900,
           ),
         ),
-        content: const flutter_material.Text(
+        content: const Text(
           '1 player fights the waves alone.\n'
           '2 players fight side by side, each on their own phone.',
-          style: TextStyle(color: flutter_material.Colors.white),
+          style: TextStyle(color: Colors.white),
         ),
         actions: [
-          flutter_material.TextButton(
+          TextButton(
             onPressed: () => Navigator.pop(c, 1),
-            child: const flutter_material.Text('1 PLAYER'),
+            child: const Text('1 PLAYER'),
           ),
-          flutter_material.TextButton(
+          TextButton(
             onPressed: () => Navigator.pop(c, 2),
-            child: const flutter_material.Text('2 PLAYERS'),
+            child: const Text('2 PLAYERS'),
           ),
         ],
       ),
