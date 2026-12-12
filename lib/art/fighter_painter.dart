@@ -117,6 +117,29 @@ class ArenaPainter extends CustomPainter {
         Paint()..color = Colors.white70,
       );
     }
+    // Endless ground items: glyphs lying on the arena floor, big heart
+    // larger as well as redder. Painted before the fighters so a fighter
+    // standing on one still reads.
+    for (final item in engine.items) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: item.glyph,
+          style: TextStyle(
+            color: Color(item.color),
+            fontSize: item.size,
+            fontWeight: FontWeight.w900,
+            shadows: const [
+              Shadow(color: Colors.black87, blurRadius: 4),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(
+        canvas,
+        Offset(item.x - tp.width / 2, groundY - item.size - 4),
+      );
+    }
     paintFighter(
       canvas,
       engine.p2,
@@ -126,6 +149,20 @@ class ArenaPainter extends CustomPainter {
           ? null
           : spriteImages[engine.p2.def.sprite!.bodyAsset],
     );
+    // Endless extras (wave 2+ opponents, boss minions): painted between
+    // P2 and P1 so the local player stays on top. No hit flash — the
+    // screen only tracks flashes for the main two sides.
+    for (final extra in engine.extras) {
+      paintFighter(
+        canvas,
+        extra,
+        groundY,
+        false,
+        sprite: extra.def.sprite == null
+            ? null
+            : spriteImages[extra.def.sprite!.bodyAsset],
+      );
+    }
     paintFighter(
       canvas,
       engine.p1,

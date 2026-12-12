@@ -242,6 +242,23 @@ class FighterState {
 
   int hp;
   int meter = 0;
+
+  /// Endless scaling, set at spawn (1.0 in every other mode). [hpScale]
+  /// raises the max HP, [damageScale] raises the damage dealt.
+  double damageScale = 1.0;
+  double hpScale = 1.0;
+
+  /// Endless item buffs: frames left (0 = inactive). Fist raises damage
+  /// while active, shield lowers damage taken while active.
+  int fistFrames = 0;
+  int shieldFrames = 0;
+
+  /// Projectile-combo sequence state (Dec 5, 2026): 0 idle, 1 direction
+  /// matched, 2 LP, 3 HP — LK completes it. [comboFrame] is the engine
+  /// frame of the last matched press.
+  int comboStage = 0;
+  int comboFrame = -1000;
+
   FighterAction action = FighterAction.idle;
 
   /// Frames spent in the current [action].
@@ -322,7 +339,8 @@ class FighterState {
     : y = 0,
       hp = def.stats.maxHp;
 
-  int get maxHp => def.stats.maxHp;
+  /// Max HP, scaled for Endless waves / boss minions (1.0 everywhere else).
+  int get maxHp => (def.stats.maxHp * hpScale).round();
   bool get grounded => y <= 0;
   bool get isKo => action == FighterAction.ko;
   double get hpFraction => maxHp == 0 ? 0 : hp / maxHp;
@@ -364,5 +382,9 @@ class FighterState {
     finisher = '';
     stunEndedTick = false;
     bulwarkFrames = 0;
+    fistFrames = 0;
+    shieldFrames = 0;
+    comboStage = 0;
+    comboFrame = -1000;
   }
 }
