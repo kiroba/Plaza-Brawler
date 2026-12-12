@@ -10,7 +10,7 @@ Flutter/Dart 3 fighting game. Public playtest: Nov 28, 2026 (STLGameDev).
 Feature freeze: Sun Nov 22, 2026. After the freeze, fixes only.
 
 ## Hard rules
-- `lib/game/` is pure Dart: NO Flutter imports, NO `dart:ui` imports. Ever.
+- `packages/brawler_core/lib/game/` is pure Dart: NO Flutter imports, NO `dart:ui` imports. Ever.
 - No JavaScript anywhere in this project.
 - `omni_core_ui` is pinned to git ref v0.1.3 in pubspec.yaml. Do not bump it
   without Kiro's decision recorded in the source of truth first.
@@ -35,13 +35,13 @@ boss), Omni Node match sharing, and feedback CSV export via share_plus.
 Tests exist for these; keep them green.
 
 ## Endless mode (spec v0.5, Dec 5, 2026; branch `feature/endless-mode`, unmerged)
-- Waves of 1/2/3 opponents (`EndlessRun`, `lib/game/endless.dart`), boss
+- Waves of 1/2/3 opponents (`EndlessRun`, `packages/brawler_core/lib/game/endless.dart`), boss
   waves every 10th (Ophiuchus, up to 3 minions at 75/50/25% boss HP),
   scaling +5% HP/damage a wave after wave 3 (tuning knob), items (small/big
   heart, fist, shield; 30 s and every 5th kill; kind and buff durations
   random) via `MatchEngine` mode `'endless'` + `extras`. Endless = no round
   timer, one round, wave ends on all-enemies-KO; a player KO ends the run
-  (1P) or waits on the partner (2P, `CoopRun` in `lib/game/coop.dart` —
+  (1P) or waits on the partner (2P, `CoopRun` in `packages/brawler_core/lib/game/coop.dart` —
   sync is `p2p_net` `{"type":"endless_status","wave","down"}`, starting
   behavior: wave cadence is local). **2P Endless reuses the 2v2 linked-duels
   model** (each player their own battlefield, `mode: 'endless'`,
@@ -52,7 +52,7 @@ Tests exist for these; keep them green.
 - **Projectile special combo (Dec 5, 2026, game-wide, no new buttons):**
   sequence direction, then LP, HP, LK in order, ≤1 s between presses, costs
   25% meter, moderate damage (14 + power-scaled), direction fixed per
-  fighter in `ComboSpecial.directions` (`lib/game/combo_special.dart`) —
+  fighter in `ComboSpecial.directions` (`packages/brawler_core/lib/game/combo_special.dart`) —
   Aries forward, Taurus down, Gemini forward, Cancer back, Leo forward,
   Virgo down, Libra back, Scorpio forward, Sagittarius down, Capricorn back,
   Aquarius forward, Pisces down, Ophiuchus forward. Fired as a projectile

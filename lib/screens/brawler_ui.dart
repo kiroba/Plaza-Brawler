@@ -7,7 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../audio/sfx.dart';
+import 'package:brawler_core/audio/sfx.dart';
 
 /// The pre-alpha designation (Kiro, Nov 22, 2026): this build is
 /// pre-alpha testing software, and it says so on the boot and title

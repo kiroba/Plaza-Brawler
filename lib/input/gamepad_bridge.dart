@@ -12,7 +12,7 @@ import 'dart:io' show Platform;
 
 import 'package:gamepads/gamepads.dart';
 
-import '../game/gamepad_input.dart';
+import 'package:brawler_core/game/gamepad_input.dart';
 
 class GamepadBridge {
   final GamepadInput input;

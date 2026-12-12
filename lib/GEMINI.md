@@ -11,7 +11,7 @@ Flutter/Dart 3 fighting game. Public playtest: Nov 28, 2026 (STLGameDev).
 Feature freeze: Sun Nov 22, 2026. After the freeze, fixes only.
 
 ## Hard rules
-- `lib/game/` is pure Dart: NO Flutter imports, NO `dart:ui` imports. Ever.
+- `packages/brawler_core/lib/game/` is pure Dart: NO Flutter imports, NO `dart:ui` imports. Ever.
 - No JavaScript anywhere in this project.
 - `omni_core_ui` is pinned to git ref v0.1.3 in pubspec.yaml — do not bump
   without Kiro's decision recorded in the source of truth.

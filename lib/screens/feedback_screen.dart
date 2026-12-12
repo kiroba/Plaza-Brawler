@@ -4,7 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../game/records.dart';
+import 'package:brawler_core/game/records.dart';
 import 'brawler_ui.dart';
 
 class FeedbackScreen extends StatefulWidget {

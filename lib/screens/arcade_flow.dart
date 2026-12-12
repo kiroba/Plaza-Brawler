@@ -9,12 +9,12 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../game/arcade.dart';
-import '../game/coop.dart';
-import '../game/endless.dart';
-import '../game/fighter.dart';
-import '../game/records.dart';
-import '../game/survive.dart';
+import 'package:brawler_core/game/arcade.dart';
+import 'package:brawler_core/game/coop.dart';
+import 'package:brawler_core/game/endless.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/records.dart';
+import 'package:brawler_core/game/survive.dart';
 import '../net/omni_node.dart';
 import 'brawler_ui.dart';
 import 'character_select_screen.dart';

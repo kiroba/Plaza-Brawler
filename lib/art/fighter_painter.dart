@@ -8,9 +8,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../game/fighter.dart';
-import '../game/match_engine.dart';
-import '../game/specials.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/specials.dart';
 import '../game/stage_animation.dart';
 
 /// Draws the arena, both fighters, projectiles and hit flashes for one [MatchEngine] frame.

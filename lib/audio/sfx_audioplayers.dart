@@ -3,7 +3,7 @@
 // left to Sfx, which catches them all.
 import 'package:audioplayers/audioplayers.dart';
 
-import 'sfx.dart';
+import 'package:brawler_core/audio/sfx.dart';
 
 class AudioplayersBackend implements SfxBackend {
   final Map<SfxKind, AudioPlayer> _players = {};

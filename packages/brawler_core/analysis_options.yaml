@@ -1,0 +1,3 @@
+# Pure-Dart package: no Flutter lints. This file exists so the analyzer
+# does not inherit the app's flutter_lints include from the repo root.
+# Kept minimal for the lift; lint policy for the core is a follow-up.

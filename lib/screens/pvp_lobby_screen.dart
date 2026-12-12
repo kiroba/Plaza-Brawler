@@ -14,10 +14,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app_state.dart';
 import '../net/omni_node.dart';
-import '../net/pvp_lockstep.dart';
-import '../net/pvp_result.dart';
-import '../net/pvp_session.dart';
-import '../npc/zodiac_offline.dart';
+import 'package:brawler_core/net/pvp_lockstep.dart';
+import 'package:brawler_core/net/pvp_result.dart';
+import 'package:brawler_core/net/pvp_session.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'brawler_ui.dart';
 import 'fighter_screen.dart';
 import 'game_over_screen.dart';

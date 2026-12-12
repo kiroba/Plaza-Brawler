@@ -2,7 +2,7 @@
 // pop-up), letter stepping from HighScoreRules.stepLetter. Pops the 3 letters on SAVE, null on skip/back.
 import 'package:material_ui/material_ui.dart';
 
-import '../game/records.dart';
+import 'package:brawler_core/game/records.dart';
 import 'brawler_ui.dart';
 
 class InitialsScreen extends StatefulWidget {

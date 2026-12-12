@@ -7,9 +7,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:plaza_brawler/net/pvp_lockstep.dart';
-import 'package:plaza_brawler/net/pvp_session.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/net/pvp_lockstep.dart';
+import 'package:brawler_core/net/pvp_session.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:plaza_brawler/screens/fighter_screen.dart';
 import 'package:plaza_brawler/screens/settings_screen.dart';
 

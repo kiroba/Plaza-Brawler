@@ -2,7 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../art/fighter_painter.dart';
-import '../game/fighter.dart';
+import 'package:brawler_core/game/fighter.dart';
 import 'brawler_ui.dart';
 
 class GameOverScreen extends StatelessWidget {

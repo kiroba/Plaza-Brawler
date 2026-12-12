@@ -2,9 +2,9 @@
 // Real: OmniMindClient (lib/net/omnimind_client.dart, daemon 8.26+ generate-asset) when Omni Node answers,
 // otherwise the offline zodiac table (lib/npc/zodiac_offline.dart, source 'offline'). The fight AI itself is
 // CpuBrain (lib/game/cpu_brain.dart); the old computeAction walk-and-punch AI is gone.
-import '../game/fighter.dart';
+import 'package:brawler_core/game/fighter.dart';
 import '../net/omni_node.dart';
-import 'zodiac_offline.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 
 class OmniMindOpponents {
   const OmniMindOpponents();

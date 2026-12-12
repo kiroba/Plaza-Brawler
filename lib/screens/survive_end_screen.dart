@@ -2,7 +2,7 @@
 // flag when this run set it), Run again / Menu. Pops 'again' or 'menu'.
 import 'package:material_ui/material_ui.dart';
 
-import '../game/survive.dart';
+import 'package:brawler_core/game/survive.dart';
 import 'brawler_ui.dart';
 
 class SurviveEndScreen extends StatelessWidget {

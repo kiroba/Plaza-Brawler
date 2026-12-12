@@ -6,10 +6,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../art/fighter_painter.dart';
-import '../game/fighter.dart';
-import '../game/specials.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/specials.dart';
 import '../npc/omnimind.dart';
-import '../npc/zodiac_offline.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'brawler_ui.dart';
 
 class VersusSplash extends StatefulWidget {

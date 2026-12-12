@@ -20,15 +20,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:omni_core_ui/omni_core_ui.dart';
 
-import '../game/fighter.dart';
-import '../npc/secret_fighters.dart';
-import '../npc/zodiac_offline.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/npc/secret_fighters.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'brawler_seed_store.dart';
-import 'identity_transfer.dart';
-import 'lpe_client.dart';
-import 'lpe_fighter.dart';
-import 'omnimind_client.dart';
-import 'pack_fighter.dart';
+import 'package:brawler_core/net/identity_transfer.dart';
+import 'package:brawler_core/net/lpe_client.dart';
+import 'package:brawler_core/net/lpe_fighter.dart';
+import 'package:brawler_core/net/omnimind_client.dart';
+import 'package:brawler_core/net/pack_fighter.dart';
 
 const FlutterSecureStorage _store = FlutterSecureStorage(
   aOptions: AndroidOptions(encryptedSharedPreferences: true),
