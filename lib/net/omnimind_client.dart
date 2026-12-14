@@ -3,11 +3,14 @@
 // on the node (nothing written to the chain; 400 for a bad sign or seed). Same package:http + Bearer token
 // pattern as lpe_client.dart, 1.5 s timeout, never throws. With no node (or an older one) the opponent is the
 // offline zodiac fighter (source 'offline'). Pure Dart (no Flutter), so it is unit tested with MockClient.
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
 import '../game/fighter.dart';
+import '../game/telemetry.dart';
 import '../npc/zodiac_offline.dart';
 
 /// Settings / VS-splash lines (spec 5.2). Only [omniMindOnline] after a real manifest came back.
@@ -59,9 +62,13 @@ class OmniMindClient {
 
   /// The node's NPC manifest for [sign] + [seed], or null (no node, node < 8.26, token refused, 400 for a bad
   /// sign/seed, timeout, or a reply that isn't a success envelope with a manifest). Never throws.
+  /// TEMP DEBUG (Dec 6, 2026): the call is recorded (sign, seed, latency, outcome) for the telemetry
+  /// overlay — observation only, the request and the result are unchanged.
   Future<Map<String, dynamic>?> generateNpc(String sign, int seed) async {
     final c = _client ?? http.Client();
+    final sw = Stopwatch()..start();
     Map<String, dynamic>? out;
+    var outcome = 'error';
     try {
       final res = await c
           .get(generateUri(sign, seed), headers: _headers)
@@ -73,14 +80,37 @@ class OmniMindClient {
             body['data'] is Map &&
             (body['data'] as Map)['traits'] is Map) {
           out = Map<String, dynamic>.from(body['data'] as Map);
+          outcome = 'manifest received';
+        } else {
+          outcome = 'bad manifest';
         }
+      } else if (res.statusCode == 400) {
+        outcome = '400 bad sign/seed';
+      } else {
+        outcome = 'HTTP ${res.statusCode}';
       }
+    } on TimeoutException {
+      outcome = 'timeout';
+      out = null;
+    } on SocketException {
+      outcome = 'no node';
+      out = null;
+    } on http.ClientException {
+      outcome = 'no node';
+      out = null;
     } catch (_) {
+      outcome = 'error';
       out = null;
     } finally {
       if (_client == null) c.close();
     }
     lastOk = out != null;
+    fightTelemetry.recordOmniMind(
+      sign: sign,
+      seed: seed,
+      latencyMs: sw.elapsedMilliseconds,
+      outcome: outcome,
+    );
     return out;
   }
 

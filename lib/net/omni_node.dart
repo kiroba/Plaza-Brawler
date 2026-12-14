@@ -21,6 +21,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:omni_core_ui/omni_core_ui.dart';
 
 import '../game/fighter.dart';
+import '../game/telemetry.dart';
 import '../npc/secret_fighters.dart';
 import '../npc/zodiac_offline.dart';
 import 'brawler_seed_store.dart';
@@ -239,6 +240,14 @@ class OmniNodeClient {
     if (sign == 'ophiuchus') return bossFighter();
     if (!isConnected) {
       omniMind.lastOk = false;
+      // TEMP DEBUG (Dec 6, 2026): the fallback is recorded, same as a call
+      // that ran - no request was made, nothing else changes.
+      fightTelemetry.recordOmniMind(
+        sign: sign,
+        seed: seed,
+        latencyMs: 0,
+        outcome: 'no node (not connected)',
+      );
       return offlineFighter(sign) ?? bossFighter();
     }
     return await omniMind.npcFighter(sign, seed) ??

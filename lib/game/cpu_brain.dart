@@ -9,6 +9,7 @@ import 'input.dart';
 import 'match_engine.dart';
 import 'moves.dart';
 import 'specials.dart';
+import 'telemetry.dart';
 
 class CpuBrain {
   final FighterDef def;
@@ -255,7 +256,11 @@ class CpuBrain {
         bits |= away;
       }
     }
-    return FighterIntent(bits | press);
+    // TEMP DEBUG (Dec 6, 2026): observe only — recording a decision changes
+    // no RNG, engine, or fight state; the overlay reads it back.
+    final out = FighterIntent(bits | press);
+    fightTelemetry.recordCpu(frame, side, cpuDecisionLabel(out));
+    return out;
   }
 
   void _plan(double dist, FighterState me, FighterState opp) {
