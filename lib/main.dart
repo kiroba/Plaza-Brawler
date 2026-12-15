@@ -5,7 +5,7 @@ import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:omni_core_ui/omni_core_ui.dart'
-    show OmniOta, StargateIdentity;
+    show OmniOta, StargateIdentity, useSqliteCoreStorage;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app_state.dart';
@@ -27,6 +27,9 @@ void main() {
   // One person, one key: share the identity seed with the LPE app (same
   // secure-storage key), so the Halo saved in LPE is the fighter here.
   StargateIdentity.seedStore = BrawlerSeedStore();
+  // Omni-Core-UI v0.3.0: storage is no longer implicit — point omni_core at
+  // the same SQLite identity/event log the old package used.
+  useSqliteCoreStorage();
   // Landscape only, for every screen (the manifest also starts the activity in landscape), so the phone
   // no longer turns between the VS card and each fight.
   SystemChrome.setPreferredOrientations(const [
