@@ -1,10 +1,10 @@
 // 2v2 linked duels model tests (spec v0.2 §1, §5, §11; Defensive
 // Publication No. 5). Pure Dart.
-import 'package:brawler_core/game/fighter.dart';
-import 'package:brawler_core/game/input.dart';
-import 'package:brawler_core/game/match_engine.dart';
+import 'package:plaza_brawler/game/fighter.dart';
+import 'package:plaza_brawler/game/input.dart';
+import 'package:plaza_brawler/game/match_engine.dart';
 import 'package:plaza_brawler/game/team_match.dart';
-import 'package:brawler_core/npc/zodiac_offline.dart';
+import 'package:plaza_brawler/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 FighterDef _f(String sign) => offlineFighter(sign)!;

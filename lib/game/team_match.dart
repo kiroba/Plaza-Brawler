@@ -11,10 +11,10 @@
 // that engine records its first round result, and the match stops ticking
 // it. Both duels share one match clock (they tick together, once per
 // [tick]), so both start and time out together.
-import 'package:brawler_core/game/cpu_brain.dart';
-import 'package:brawler_core/game/fighter.dart';
-import 'package:brawler_core/game/input.dart';
-import 'package:brawler_core/game/match_engine.dart';
+import 'cpu_brain.dart';
+import 'fighter.dart';
+import 'input.dart';
+import 'match_engine.dart';
 
 /// Duel A (slots 0 vs 2) or Duel B (slots 1 vs 3).
 enum TeamDuel { a, b }

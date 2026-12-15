@@ -4,11 +4,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:brawler_core/game/cpu_brain.dart';
-import 'package:brawler_core/game/fighter.dart';
-import 'package:brawler_core/game/input.dart';
+import 'package:plaza_brawler/game/cpu_brain.dart';
+import 'package:plaza_brawler/game/fighter.dart';
+import 'package:plaza_brawler/game/input.dart';
 import 'package:plaza_brawler/game/team_match.dart';
-import 'package:brawler_core/npc/zodiac_offline.dart';
+import 'package:plaza_brawler/npc/zodiac_offline.dart';
 import 'package:plaza_brawler/screens/fighter_screen.dart';
 import 'package:plaza_brawler/screens/team_fight_screen.dart';
 import 'package:plaza_brawler/screens/team_setup_screen.dart';

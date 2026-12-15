@@ -3,7 +3,7 @@
 // run ends when the player is down (1P) or both players are down (2P).
 import 'package:material_ui/material_ui.dart';
 
-import 'package:brawler_core/game/endless.dart';
+import '../game/endless.dart';
 import 'brawler_ui.dart';
 
 class EndlessEndScreen extends StatelessWidget {
