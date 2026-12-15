@@ -39,8 +39,13 @@ class Routes {
   static const dialog = 'dialog';
   static const settings = 'settings';
   static const pvp = 'pvp';
+  static const playTogether = 'play_together';
   static const surviveEnd = 'survive_end';
   static const endlessEnd = 'endless_end';
+  static const teamMode = 'team_mode';
+  static const teamConfirm = 'team_confirm';
+  static const teamFight = 'team_fight';
+  static const teamQr = 'team_qr';
 
   /// Plain dark page under every Arcade / Quick Fight step (screens/brawler_ui.dart FlowBackdrop).
   static const flow = 'flow';
@@ -67,6 +72,10 @@ class Routes {
       case dialog:
       case flow:
       case pvp:
+      case teamMode:
+      case teamConfirm:
+      case teamFight:
+      case teamQr:
         return KioskScreen.menu;
       default:
         return KioskScreen.other;
