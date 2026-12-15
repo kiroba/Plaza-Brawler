@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/art/fighter_painter.dart';
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 
 const _realBinding = FighterSpriteBinding(
   portraitAsset:

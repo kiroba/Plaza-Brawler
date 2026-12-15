@@ -4,7 +4,7 @@
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:plaza_brawler/net/pvp_session.dart';
+import 'package:brawler_core/net/pvp_session.dart';
 import 'package:test/test.dart';
 
 String _hex(List<int> bytes) =>

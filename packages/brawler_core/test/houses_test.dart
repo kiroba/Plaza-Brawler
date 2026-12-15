@@ -2,9 +2,9 @@
 // shading and the taunt tint, over the offline zodiac roster.
 import 'package:test/test.dart';
 
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/npc/houses.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/npc/houses.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 
 void main() {
   group('assignment', () {

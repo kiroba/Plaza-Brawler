@@ -5,9 +5,9 @@
 // widget is a thin drag handler over TouchStick.bitsFor + TouchInput, so what
 // matters here is the mapping: cardinals, diagonals, the dead zone, clamping,
 // and that the bits round-trip through TouchInput the way the widget drives it.
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 MatchSnapshot _snap() => MatchEngine(

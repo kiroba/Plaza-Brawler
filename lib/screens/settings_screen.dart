@@ -9,7 +9,7 @@ import 'package:omni_core_ui/omni_core_ui.dart'
     show HubConnectionState, OmniOta;
 
 import '../app_state.dart';
-import '../game/kiosk.dart';
+import 'package:brawler_core/game/kiosk.dart';
 import '../net/omni_node.dart';
 import 'brawler_ui.dart';
 

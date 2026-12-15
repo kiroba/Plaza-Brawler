@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plaza_brawler/app_state.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/game/survive.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/survive.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:plaza_brawler/screens/survive_end_screen.dart';
 
 const _kSurviveBest = 'plaza_brawler_survive_best_v1';

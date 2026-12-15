@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plaza_brawler/game/stages.dart';
+import 'package:brawler_core/game/stages.dart';
 
 void main() {
   group('Stages.forMatch', () {

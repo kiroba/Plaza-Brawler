@@ -1,0 +1,15 @@
+name: brawler_core
+description: "Pure-Dart fighting-game core for Plaza-Brawler: fighters, moves, match engine, CPU, NPCs, and PvP session logic. No Flutter."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  crypto: ^3.0.3
+  cryptography: ^2.7.0
+  http: ^1.2.0
+
+dev_dependencies:
+  test: ^1.24.0

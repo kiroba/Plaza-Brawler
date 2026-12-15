@@ -2,12 +2,12 @@
 // picks a different ability per element (16 in all), plus the mechanics that
 // are genuinely new: Bulwark's reinforced guard, Landslide's guard weight,
 // Fissure's ground crack, Whirlpool's drag zone, Slipstream's refund.
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/game/moves.dart';
-import 'package:plaza_brawler/game/specials.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/moves.dart';
+import 'package:brawler_core/game/specials.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 const _none = FighterIntent.none;

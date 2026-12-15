@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Pure-Dart fighting-game core (fighters, match engine, CPU, NPCs, PvP).
+  # The app is the shell; game logic lives in the package.
+  brawler_core:
+    path: packages/brawler_core
   cupertino_icons: ^1.0.6
   material_ui: ^1.11.1
   http: ^1.2.0

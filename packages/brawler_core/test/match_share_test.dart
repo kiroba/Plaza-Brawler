@@ -4,7 +4,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plaza_brawler/net/match_share.dart';
+import 'package:brawler_core/net/match_share.dart';
 import 'package:test/test.dart';
 
 const _summary = {

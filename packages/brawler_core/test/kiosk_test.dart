@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-import 'package:plaza_brawler/game/kiosk.dart';
+import 'package:brawler_core/game/kiosk.dart';
 import 'package:test/test.dart';
 
 class _Clock {

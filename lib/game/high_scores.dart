@@ -4,7 +4,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'brawler_db.dart';
-import 'records.dart';
+import 'package:brawler_core/game/records.dart';
 
 class HighScoreRepo {
   final Future<Database> Function() _open;

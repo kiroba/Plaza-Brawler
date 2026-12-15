@@ -1,6 +1,6 @@
 // The player's fighter from an LPE profile (spec 5.1). Pure Dart.
-import 'package:plaza_brawler/net/lpe_client.dart';
-import 'package:plaza_brawler/net/lpe_fighter.dart';
+import 'package:brawler_core/net/lpe_client.dart';
+import 'package:brawler_core/net/lpe_fighter.dart';
 import 'package:test/test.dart';
 
 const _pk = 'aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11';

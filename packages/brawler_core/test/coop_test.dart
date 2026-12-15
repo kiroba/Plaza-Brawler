@@ -1,5 +1,5 @@
 // Pure-Dart tests for 2P co-op run state (spec v0.5 §6). No Flutter imports.
-import 'package:plaza_brawler/game/coop.dart';
+import 'package:brawler_core/game/coop.dart';
 import 'package:test/test.dart';
 
 void main() {

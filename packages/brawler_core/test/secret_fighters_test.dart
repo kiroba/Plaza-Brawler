@@ -3,12 +3,22 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:plaza_brawler/game/arcade.dart';
-import 'package:plaza_brawler/game/specials.dart';
-import 'package:plaza_brawler/net/pack_fighter.dart';
-import 'package:plaza_brawler/npc/secret_fighters.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/arcade.dart';
+import 'package:brawler_core/game/specials.dart';
+import 'package:brawler_core/net/pack_fighter.dart';
+import 'package:brawler_core/npc/secret_fighters.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
+
+/// The bundled packs live in the app's assets/; resolve from either the
+/// repo root (app test run) or packages/brawler_core (dart test here).
+String _packPath(String packId) {
+  for (final prefix in ['assets/packs', '../../assets/packs']) {
+    final dir = Directory('$prefix/$packId');
+    if (dir.existsSync()) return dir.path;
+  }
+  return 'assets/packs/$packId';
+}
 
 void main() {
   group('creepyManFighter', () {
@@ -23,7 +33,7 @@ void main() {
       final manifest =
           jsonDecode(
                 File(
-                  'assets/packs/omnimod.base.reference-male-01/manifest.json',
+                  '${_packPath('omnimod.base.reference-male-01')}/manifest.json',
                 ).readAsStringSync(),
               )
               as Map<String, dynamic>;

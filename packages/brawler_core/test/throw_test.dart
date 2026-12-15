@@ -1,11 +1,11 @@
 // Slice S2 (Nov 16, 2026): throw behaviour — the ruled small rule set.
 // Range 50, startup 5, damage 10, unblockable, loses to strikes during startup,
 // 6-frame throw-tech, no comboing into a throw, no grabbing airborne fighters.
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/game/moves.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/moves.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 const _none = FighterIntent.none;

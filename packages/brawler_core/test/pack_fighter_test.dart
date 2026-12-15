@@ -8,8 +8,18 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
-import 'package:plaza_brawler/net/lpe_fighter.dart';
-import 'package:plaza_brawler/net/pack_fighter.dart';
+import 'package:brawler_core/net/lpe_fighter.dart';
+import 'package:brawler_core/net/pack_fighter.dart';
+
+/// The bundled packs live in the app's assets/; resolve from either the
+/// repo root (app test run) or packages/brawler_core (dart test here).
+String _packPath(String packId) {
+  for (final prefix in ['assets/packs', '../../assets/packs']) {
+    final dir = Directory('$prefix/$packId');
+    if (dir.existsSync()) return dir.path;
+  }
+  return 'assets/packs/$packId';
+}
 
 Map<String, dynamic> _manifest({
   String category = 'cosmetic_skin',
@@ -169,7 +179,7 @@ void main() {
   group('the bundled packs (build-time integrity)', () {
     for (final packId in defaultPackIds) {
       test('$packId: manifest binds and every sprite matches its sha256', () {
-        final dir = Directory('assets/packs/$packId');
+        final dir = Directory(_packPath(packId));
         final manifest =
             jsonDecode(File('${dir.path}/manifest.json').readAsStringSync())
                 as Map<String, dynamic>;

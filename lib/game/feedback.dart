@@ -7,7 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'brawler_db.dart';
-import 'records.dart';
+import 'package:brawler_core/game/records.dart';
 
 class FeedbackRepo {
   final Future<Database> Function() _open;

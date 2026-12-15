@@ -8,12 +8,12 @@
 //   recovery frame); the finisher connects while the defender is still
 //   reeling (combo 3) — the Plaza HK lands on the very tick the stun would
 //   expire, which still counts: the defender never got an actionable frame.
-import 'package:plaza_brawler/game/cpu_brain.dart';
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/game/moves.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/cpu_brain.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/moves.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 const _none = FighterIntent.none;

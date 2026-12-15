@@ -5,9 +5,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:plaza_brawler/screens/fighter_screen.dart';
 
 MatchSnapshot _snap() => MatchEngine(

@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:plaza_brawler/net/omnimind_client.dart';
+import 'package:brawler_core/net/omnimind_client.dart';
 import 'package:test/test.dart';
 
 /// A manifest shaped like daemon 8.26's zodiac_npc('scorpio', 7).

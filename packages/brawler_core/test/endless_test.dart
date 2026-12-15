@@ -1,12 +1,12 @@
 // Pure-Dart tests for Endless mode (spec v0.5) and the projectile special
 // combo (Dec 5, 2026). No Flutter imports.
-import 'package:plaza_brawler/game/combo_special.dart';
-import 'package:plaza_brawler/game/cpu_brain.dart';
-import 'package:plaza_brawler/game/endless.dart';
-import 'package:plaza_brawler/game/fighter.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/combo_special.dart';
+import 'package:brawler_core/game/cpu_brain.dart';
+import 'package:brawler_core/game/endless.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 const _none = FighterIntent.none;

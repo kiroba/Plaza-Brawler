@@ -16,12 +16,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../art/fighter_painter.dart';
-import '../audio/sfx.dart';
-import '../game/fighter.dart';
-import '../game/specials.dart';
-import '../npc/houses.dart';
-import '../npc/secret_fighters.dart';
-import '../npc/zodiac_offline.dart';
+import 'package:brawler_core/audio/sfx.dart';
+import 'package:brawler_core/game/fighter.dart';
+import 'package:brawler_core/game/specials.dart';
+import 'package:brawler_core/npc/houses.dart';
+import 'package:brawler_core/npc/secret_fighters.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import '../net/omni_node.dart';
 import 'brawler_ui.dart';
 

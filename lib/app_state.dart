@@ -11,12 +11,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import 'audio/sfx.dart';
+import 'package:brawler_core/audio/sfx.dart';
 import 'audio/sfx_audioplayers.dart';
 import 'game/feedback.dart';
 import 'game/high_scores.dart';
-import 'game/kiosk.dart';
-import 'net/match_share.dart';
+import 'package:brawler_core/game/kiosk.dart';
+import 'package:brawler_core/net/match_share.dart';
 import 'net/omni_node.dart';
 
 /// The app's one Navigator (kiosk "return to title" pops it from outside any widget).

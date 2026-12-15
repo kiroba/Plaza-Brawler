@@ -7,12 +7,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/game/moves.dart';
-import 'package:plaza_brawler/net/pvp_lockstep.dart';
-import 'package:plaza_brawler/net/pvp_session.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/game/moves.dart';
+import 'package:brawler_core/net/pvp_lockstep.dart';
+import 'package:brawler_core/net/pvp_session.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 const _sessionId = '0123456789abcdef0123456789abcdef';

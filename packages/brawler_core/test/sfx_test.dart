@@ -1,7 +1,7 @@
 // Sound effects wrapper (lib/audio/sfx.dart): mute, and sound never crashes the game. Pure Dart.
-import 'package:plaza_brawler/audio/sfx.dart';
-import 'package:plaza_brawler/game/hit_feel.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
+import 'package:brawler_core/audio/sfx.dart';
+import 'package:brawler_core/game/hit_feel.dart';
+import 'package:brawler_core/game/match_engine.dart';
 import 'package:test/test.dart';
 
 class _Fake implements SfxBackend {

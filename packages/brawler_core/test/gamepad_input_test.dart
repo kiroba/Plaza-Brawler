@@ -2,10 +2,10 @@
 // normalized button/axis names in, FighterIntent bits out. No plugin, no Flutter — the
 // bridge is a thin forwarder and is not tested here; what matters is that the twelve
 // intents map exactly, taps latch like Touch/Keyboard, and nothing else leaks in.
-import 'package:plaza_brawler/game/gamepad_input.dart';
-import 'package:plaza_brawler/game/input.dart';
-import 'package:plaza_brawler/game/match_engine.dart';
-import 'package:plaza_brawler/npc/zodiac_offline.dart';
+import 'package:brawler_core/game/gamepad_input.dart';
+import 'package:brawler_core/game/input.dart';
+import 'package:brawler_core/game/match_engine.dart';
+import 'package:brawler_core/npc/zodiac_offline.dart';
 import 'package:test/test.dart';
 
 MatchSnapshot _snap() => MatchEngine(
