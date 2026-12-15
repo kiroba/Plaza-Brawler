@@ -23,9 +23,9 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../art/fighter_painter.dart';
-import 'package:brawler_core/game/input.dart';
-import 'package:brawler_core/game/match_engine.dart';
-import 'package:brawler_core/game/moves.dart';
+import '../game/input.dart';
+import '../game/match_engine.dart';
+import '../game/moves.dart';
 import '../game/team_match.dart';
 import '../net/team_sync.dart';
 import 'brawler_ui.dart';
