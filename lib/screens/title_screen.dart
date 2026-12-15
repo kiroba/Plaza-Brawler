@@ -12,7 +12,7 @@ import '../npc/omnimind.dart';
 import 'arcade_flow.dart';
 import 'brawler_ui.dart';
 import 'fighter_screen.dart';
-import 'pvp_lobby_screen.dart';
+import 'play_together_screen.dart';
 import 'high_scores_screen.dart';
 import 'how_to_play_screen.dart';
 import 'settings_screen.dart';
@@ -220,15 +220,14 @@ class _TitleScreenState extends State<TitleScreen> {
                   textColor: Colors.black,
                   onPressed: () => ArcadeFlow.startEndless(),
                 ),
-                if (!kiosk)
-                  _MenuItem(
-                    'PLAY TOGETHER',
-                    icon: Icons.people,
-                    onPressed: () => pushNamedPage<void>(
-                      Routes.pvp,
-                      const PvpLobbyScreen(),
-                    ),
+                _MenuItem(
+                  'PLAY TOGETHER',
+                  icon: Icons.people,
+                  onPressed: () => pushNamedPage<void>(
+                    Routes.playTogether,
+                    const PlayTogetherScreen(),
                   ),
+                ),
                 _MenuItem(
                   'HIGH SCORES',
                   icon: Icons.leaderboard,

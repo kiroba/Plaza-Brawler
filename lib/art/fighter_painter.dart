@@ -172,6 +172,19 @@ class ArenaPainter extends CustomPainter {
           ? null
           : spriteImages[engine.p1.def.sprite!.bodyAsset],
     );
+    // 2v1 ally: painted last, on top, with the flash slot for index 2.
+    final ally = engine.ally;
+    if (ally != null) {
+      paintFighter(
+        canvas,
+        ally,
+        groundY,
+        flash.length > 2 && flash[2] > 0,
+        sprite: ally.def.sprite == null
+            ? null
+            : spriteImages[ally.def.sprite!.bodyAsset],
+      );
+    }
     for (var side = 0; side < 2; side++) {
       if (side >= sparkFrames.length || sparkFrames[side] <= 0) continue;
       final f = side == 0 ? engine.p1 : engine.p2;
