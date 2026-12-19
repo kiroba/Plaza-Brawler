@@ -16,44 +16,85 @@ class HighScoresScreen extends StatefulWidget {
 }
 
 class _HighScoresScreenState extends State<HighScoresScreen> {
-  List<HighScoreEntry>? _rows;
+  List<HighScoreEntry>? _arcade;
+  List<HighScoreEntry>? _endless;
 
   @override
   void initState() {
     super.initState();
     appState.highScores.top().then((r) {
-      if (mounted) setState(() => _rows = r);
+      if (mounted) setState(() => _arcade = r);
+    });
+    appState.highScores.top(mode: 'endless').then((r) {
+      if (mounted) setState(() => _endless = r);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final rows = _rows;
     return BrawlerPage(
       title: 'HIGH SCORES',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (rows == null)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
+          _board('ARCADE', _arcade, 'No scores yet. Be the first!'),
+          const SizedBox(height: 20),
+          _board(
+            'ENDLESS — BEST WAVES',
+            _endless,
+            'No Endless runs yet. Clear a wave!',
+          ),
+          if (appState.endlessBestWave > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
               child: Text(
-                'No scores yet. Be the first!',
+                'Your best wave on this phone: ${appState.endlessBestWave}',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 16),
+                style: const TextStyle(
+                  color: BrawlerColors.gold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            )
-          else
-            for (var i = 0; i < rows.length; i++) _row(i + 1, rows[i]),
+            ),
           const SizedBox(height: 16),
           BigButton('DONE', onPressed: () => Navigator.of(context).pop()),
         ],
       ),
+    );
+  }
+
+  Widget _board(String title, List<HighScoreEntry>? rows, String emptyText) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: BrawlerColors.cyan,
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (rows == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              emptyText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 15),
+            ),
+          )
+        else
+          for (var i = 0; i < rows.length; i++) _row(i + 1, rows[i]),
+      ],
     );
   }
 
@@ -96,13 +137,15 @@ class _HighScoresScreenState extends State<HighScoresScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$sign · fight ${e.reached}',
+              e.mode == 'endless'
+                  ? '$sign · reached wave ${e.reached}'
+                  : '$sign · fight ${e.reached}',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white54, fontSize: 12),
             ),
           ),
           Text(
-            '${e.score}',
+            e.mode == 'endless' ? 'wave ${e.score}' : '${e.score}',
             style: const TextStyle(
               color: BrawlerColors.gold,
               fontSize: 16,
