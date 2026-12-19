@@ -7,7 +7,19 @@ import 'brawler_ui.dart';
 
 class InitialsScreen extends StatefulWidget {
   final int score;
-  const InitialsScreen({super.key, required this.score});
+
+  /// Page title; Endless passes 'NEW BEST WAVE!'.
+  final String heading;
+
+  /// What the number is, e.g. 'waves cleared' for Endless. Null = score.
+  final String? scoreLabel;
+
+  const InitialsScreen({
+    super.key,
+    required this.score,
+    this.heading = 'NEW HIGH SCORE!',
+    this.scoreLabel,
+  });
 
   @override
   State<InitialsScreen> createState() => _InitialsScreenState();
@@ -70,13 +82,15 @@ class _InitialsScreenState extends State<InitialsScreen> {
   @override
   Widget build(BuildContext context) {
     return BrawlerPage(
-      title: 'NEW HIGH SCORE!',
+      title: widget.heading,
       showBack: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${widget.score}',
+            widget.scoreLabel == null
+                ? '${widget.score}'
+                : '${widget.score} ${widget.scoreLabel}',
             style: const TextStyle(
               color: BrawlerColors.gold,
               fontSize: 36,

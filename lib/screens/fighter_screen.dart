@@ -118,6 +118,12 @@ class _FighterScreenState extends State<FighterScreen>
   final FocusNode _focus = FocusNode();
   late MatchEngine _engine;
 
+  /// Test seam: the live engine, so entrypoint tests can assert what
+  /// real input actually did (e.g. a projectile fired) instead of
+  /// guessing from pixels.
+  @visibleForTesting
+  MatchEngine get engineForTest => _engine;
+
   /// The fighter this screen's touch pad drives (P2 for a PvP guest).
   FighterState get _localFighter =>
       _cfg.localSide == 1 ? _engine.p2 : _engine.p1;
@@ -360,7 +366,10 @@ class _FighterScreenState extends State<FighterScreen>
   void _openMoveList() {
     appState.kiosk.noteActivity();
     Navigator.of(context).push(
-      brawlerRoute<void>(Routes.howToPlay, (_) => const HowToPlayScreen()),
+      brawlerRoute<void>(
+        Routes.howToPlay,
+        (_) => HowToPlayScreen(sign: _localFighter.def.sign),
+      ),
     );
   }
 

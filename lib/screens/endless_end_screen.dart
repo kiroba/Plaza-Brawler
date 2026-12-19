@@ -9,7 +9,18 @@ import 'brawler_ui.dart';
 class EndlessEndScreen extends StatelessWidget {
   final EndlessRun run;
 
-  const EndlessEndScreen({super.key, required this.run});
+  /// Best waves cleared on this phone, after this run was recorded.
+  final int bestWave;
+
+  /// True when this run set that best.
+  final bool isNewBest;
+
+  const EndlessEndScreen({
+    super.key,
+    required this.run,
+    this.bestWave = 0,
+    this.isNewBest = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +40,20 @@ class EndlessEndScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (isNewBest)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'NEW BEST WAVE!',
+                style: TextStyle(
+                  color: BrawlerColors.gold,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
           _stat('Waves cleared', '${run.wavesCleared}'),
+          _stat('Best wave', '$bestWave'),
           _stat('Opponents beaten', '${run.opponentsBeaten}'),
           _stat('Fighter', '${run.player.name} (${run.player.signTitle})'),
           const SizedBox(height: 24),

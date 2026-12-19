@@ -10,6 +10,11 @@ class HighScoreEntry {
   final int reached;
   final int ts;
 
+  /// Which board this entry belongs to: 'arcade' (score) or 'endless'
+  /// (score = waves cleared). Boards rank separately; an Endless wave
+  /// count never competes with an Arcade score.
+  final String mode;
+
   const HighScoreEntry({
     this.id,
     required this.initials,
@@ -17,6 +22,7 @@ class HighScoreEntry {
     required this.sign,
     required this.reached,
     required this.ts,
+    this.mode = 'arcade',
   });
 
   Map<String, Object?> toRow() => {
@@ -26,6 +32,7 @@ class HighScoreEntry {
     'sign': sign,
     'reached': reached,
     'ts': ts,
+    'mode': mode,
   };
 
   static HighScoreEntry fromRow(Map<String, Object?> r) => HighScoreEntry(
@@ -35,6 +42,7 @@ class HighScoreEntry {
     sign: (r['sign'] ?? '').toString(),
     reached: (r['reached'] as num?)?.toInt() ?? 0,
     ts: (r['ts'] as num?)?.toInt() ?? 0,
+    mode: (r['mode'] ?? 'arcade').toString(),
   );
 }
 

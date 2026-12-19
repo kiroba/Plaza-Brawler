@@ -49,6 +49,7 @@ class ArcadeFlow {
   static void resetForTest() {
     _busy = false;
   }
+
   static final Random _rng = Random();
 
   static int get _session => appState.kiosk.session.id;
@@ -248,8 +249,7 @@ class ArcadeFlow {
   static Future<void> _runEnd(ArcadeRun run, int session) async {
     // The boss win unlocks the secret roster. Persist before the run-end
     // screen so it can announce a fresh unlock.
-    final newlyUnlocked =
-        run.status == RunStatus.won && !appState.bossBeaten;
+    final newlyUnlocked = run.status == RunStatus.won && !appState.bossBeaten;
     if (run.status == RunStatus.won) await appState.markBossBeaten();
     final seen = await pushNamedPage<bool>(
       Routes.runEnd,
@@ -367,7 +367,6 @@ class ArcadeFlow {
     }
     _toTitle();
   }
-
 
   // 2v2 Quick Fight (spec v0.2 §5, §9): mode select (with the 2v1 Finish
   // toggle) -> pick your fighter -> bot fills for the other three slots
@@ -523,9 +522,7 @@ class ArcadeFlow {
           VersusSplash(
             p1: player,
             p2: opp,
-            subtitle: run.atBoss
-                ? 'BOSS FIGHT'
-                : 'STAGE ${run.stageNumber}',
+            subtitle: run.atBoss ? 'BOSS FIGHT' : 'STAGE ${run.stageNumber}',
           ),
         );
         if (go != true || session != _session) return;
@@ -628,11 +625,60 @@ class ArcadeFlow {
           run.onRunOver();
         }
       }
+      // Best wave persists on this phone (only ever raises), then a
+      // qualifying run enters the Endless board in High Scores —
+      // waves cleared rank against waves cleared, never Arcade score.
+      final isNewBest = await appState.recordEndlessBestWave(
+        run.wavesCleared,
+      );
       final next = await pushNamedPage<String>(
         Routes.endlessEnd,
-        EndlessEndScreen(run: run),
+        EndlessEndScreen(
+          run: run,
+          bestWave: appState.endlessBestWave,
+          isNewBest: isNewBest,
+        ),
       );
       if (next == null || session != _session) return;
+      if (await appState.highScores.qualifies(
+        run.wavesCleared,
+        mode: 'endless',
+      )) {
+        if (session != _session) return;
+        final initials = await pushNamedPage<String>(
+          Routes.initials,
+          InitialsScreen(
+            score: run.wavesCleared,
+            heading: 'NEW BEST WAVE!',
+            scoreLabel: 'waves cleared',
+          ),
+        );
+        if (session != _session) return;
+        if (initials != null) {
+          final entry = HighScoreEntry(
+            initials: initials,
+            score: run.wavesCleared,
+            sign: run.player.sign,
+            reached: run.wave,
+            ts: DateTime.now().millisecondsSinceEpoch,
+            mode: 'endless',
+          );
+          final rank = await appState.highScores.add(entry);
+          omniNode.dispatchEvent('ENDLESS_SCORE', {
+            'initials': HighScoreRules.cleanInitials(initials),
+            'wavesCleared': run.wavesCleared,
+            'sign': run.player.sign,
+            'reached': run.wave,
+            'rank': rank,
+          });
+          if (session != _session) return;
+          await pushNamedPage<void>(
+            Routes.highScores,
+            HighScoresScreen(highlightTs: entry.ts),
+          );
+          if (session != _session) return;
+        }
+      }
       again = next == 'again';
     }
     _toTitle();
