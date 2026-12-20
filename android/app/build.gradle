@@ -60,14 +60,17 @@ android {
                 storePassword System.getenv("OMNI_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("OMNI_KEY_ALIAS")
                 keyPassword System.getenv("OMNI_KEY_PASSWORD")
+            } else if (System.getenv("OMNI_REQUIRE_RELEASE_KEY") == "1") {
+                // Checked before the shared test key: a required-release build
+                // with no private keystore must fail, never sign with the
+                // public test key (or fall through to the debug key).
+                throw new GradleException("OMNI_REQUIRE_RELEASE_KEY=1 but the release keystore is missing (OMNI_KEYSTORE=" + ks + "). Refusing to fall back to the shared test key or the debug key.")
             } else if (omniTestKeyFile != null) {
                 storeFile omniTestKeyFile
                 storeType "pkcs12"
                 storePassword "omniverse-test"
                 keyAlias "omniverse"
                 keyPassword "omniverse-test"
-            } else if (System.getenv("OMNI_REQUIRE_RELEASE_KEY") == "1") {
-                throw new GradleException("OMNI_REQUIRE_RELEASE_KEY=1 but the release keystore is missing (OMNI_KEYSTORE=" + ks + "). Refusing to fall back to the debug key.")
             }
         }
     }
