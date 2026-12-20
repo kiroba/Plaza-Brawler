@@ -8,7 +8,7 @@ class BrawlerDb {
   BrawlerDb._();
 
   static const fileName = 'plaza_brawler.db';
-  static const version = 1;
+  static const version = 2;
   static Database? _db;
 
   /// Opens (and creates on first use) the database. [factory] and [path] are for tests.
@@ -21,6 +21,20 @@ class BrawlerDb {
       options: OpenDatabaseOptions(
         version: version,
         onCreate: (db, v) async => createTables(db),
+        onUpgrade: (db, oldVersion, newVersion) async {
+          // v2: high_scores gains a mode column ('arcade' | 'endless')
+          // so Endless best waves rank on their own board. Existing
+          // rows are Arcade scores by definition.
+          if (oldVersion < 2) {
+            try {
+              await db.execute(
+                "ALTER TABLE high_scores ADD COLUMN mode TEXT NOT NULL DEFAULT 'arcade'",
+              );
+            } catch (_) {
+              // Column already there (partial upgrade): nothing to do.
+            }
+          }
+        },
       ),
     );
     if (factory == null) _db = db;
@@ -31,7 +45,8 @@ class BrawlerDb {
     await db.execute(
       'CREATE TABLE IF NOT EXISTS high_scores('
       'id INTEGER PRIMARY KEY AUTOINCREMENT, initials TEXT(3) NOT NULL, score INT NOT NULL, '
-      'sign TEXT NOT NULL, reached INT NOT NULL, ts INT NOT NULL)',
+      'sign TEXT NOT NULL, reached INT NOT NULL, ts INT NOT NULL, '
+      "mode TEXT NOT NULL DEFAULT 'arcade')",
     );
     await db.execute(
       'CREATE TABLE IF NOT EXISTS feedback('

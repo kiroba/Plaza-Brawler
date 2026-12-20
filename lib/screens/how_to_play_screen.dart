@@ -2,11 +2,18 @@
 // and a big GOT IT button that marks the card as seen (per install, or per player in kiosk mode).
 import 'package:material_ui/material_ui.dart';
 
+import 'package:brawler_core/game/combo_special.dart';
+
 import '../app_state.dart';
 import 'brawler_ui.dart';
 
 class HowToPlayScreen extends StatelessWidget {
-  const HowToPlayScreen({super.key});
+  /// The fighter whose projectile direction to show (pause menu passes
+  /// the local fighter). Null falls back to the sign picked on this
+  /// phone, then to Aries.
+  final String? sign;
+
+  const HowToPlayScreen({super.key, this.sign});
 
   static const _rows = [
     ['STICK', 'Move: drag the thumb left / right; up to jump, down to crouch (hold)', 'A / D / W / S'],
@@ -23,12 +30,28 @@ class HowToPlayScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fighterSign = (sign ?? appState.chosenSign ?? 'aries')
+        .trim()
+        .toLowerCase();
+    final dir = ComboSpecial.directionFor(fighterSign).toUpperCase();
+    final fighterName =
+        '${fighterSign[0].toUpperCase()}${fighterSign.substring(1)}';
+    final rows = [
+      ..._rows,
+      [
+        'COMBO',
+        'Projectile special: $dir, then LP, HP, LK in order — 1s between '
+            'presses, 25% meter. $fighterName\'s direction is $dir; every '
+            'fighter has their own',
+        'dir J U K',
+      ],
+    ];
     return BrawlerPage(
       title: 'HOW TO PLAY',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final r in _rows)
+          for (final r in rows)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(

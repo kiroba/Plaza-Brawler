@@ -252,6 +252,19 @@ class _TitleScreenState extends State<TitleScreen> {
                   ),
               ],
             ),
+            if (appState.endlessBestWave > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'ENDLESS BEST WAVE ${appState.endlessBestWave}',
+                  style: const TextStyle(
+                    color: Color(0xFFB388FF),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ),
             SizedBox(height: compact ? 8 : 16),
             _StatusChips(onTap: kiosk ? null : _openSettings),
             if (kiosk)

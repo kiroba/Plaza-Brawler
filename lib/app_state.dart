@@ -110,9 +110,8 @@ class KioskRouteObserver extends NavigatorObserver {
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    final i = oldRoute == null
-        ? -1
-        : _stack.lastIndexOf(oldRoute.settings.name);
+    final i =
+        oldRoute == null ? -1 : _stack.lastIndexOf(oldRoute.settings.name);
     if (i >= 0) {
       _stack[i] = newRoute?.settings.name;
     } else {
@@ -140,6 +139,7 @@ class AppState extends ChangeNotifier {
   static const _kKioskPin = 'plaza_brawler_kiosk_pin_v1';
   static const _kBossBeaten = 'plaza_brawler_boss_beaten_v1';
   static const _kSurviveBest = 'plaza_brawler_survive_best_v1';
+  static const _kEndlessBestWave = 'plaza_brawler_endless_best_wave_v1';
 
   final KioskController kiosk = KioskController();
   final HighScoreRepo highScores = HighScoreRepo();
@@ -164,6 +164,9 @@ class AppState extends ChangeNotifier {
 
   /// Best Survive run on this phone, opponents beaten. Loaded in [load].
   int surviveBest = 0;
+
+  /// Best Endless run on this phone, waves cleared. Loaded in [load].
+  int endlessBestWave = 0;
   bool _howToSeen = false;
   bool _howToSeenThisSession = false;
 
@@ -229,6 +232,7 @@ class AppState extends ChangeNotifier {
     chosenSign = await _read(_kSign);
     bossBeaten = await _read(_kBossBeaten) == '1';
     surviveBest = int.tryParse(await _read(_kSurviveBest) ?? '') ?? 0;
+    endlessBestWave = int.tryParse(await _read(_kEndlessBestWave) ?? '') ?? 0;
     _howToSeen = await _read(_kHowTo) == '1';
     // Off unless the player turned it on (v2 key; the node's support is checked separately).
     matchShare.shareEnabled = await _read(_kShare) == '1';
@@ -274,6 +278,17 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Records an Endless run's waves cleared when it beats the best on
+  /// this phone. True when a new best was set. A shorter run never
+  /// lowers the best. Mirrors [recordSurviveBest].
+  Future<bool> recordEndlessBestWave(int wavesCleared) async {
+    if (wavesCleared <= endlessBestWave) return false;
+    endlessBestWave = wavesCleared;
+    await _write(_kEndlessBestWave, '$wavesCleared');
+    notifyListeners();
+    return true;
+  }
+
   Future<void> markHowToPlaySeen() async {
     _howToSeenThisSession = true;
     if (!_howToSeen) {
@@ -285,7 +300,7 @@ class AppState extends ChangeNotifier {
   Future<void> setShareEnabled(bool on) async {
     if (on && !nodeAcceptsMatchShares) {
       return; // can't turn on until the node supports it
-  }
+    }
     matchShare.shareEnabled = on;
     await _write(_kShare, on ? '1' : '0');
     notifyListeners();
@@ -383,6 +398,8 @@ class AppState extends ChangeNotifier {
     await _write(_kBossBeaten, null);
     surviveBest = 0;
     await _write(_kSurviveBest, null);
+    endlessBestWave = 0;
+    await _write(_kEndlessBestWave, null);
     notifyListeners();
   }
 
