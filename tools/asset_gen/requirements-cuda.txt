@@ -5,7 +5,7 @@
 # These pins were resolved together and the FLUX code path was smoke-tested with them on CPU
 # with a tiny random FLUX model (2026-11-01). They were not run on a real GPU yet.
 diffusers==0.42.1
-transformers==5.5.4
+transformers==5.10.1
 accelerate==1.15.0
 huggingface_hub==1.33.0
 safetensors==0.8.0
