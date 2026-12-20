@@ -12,6 +12,7 @@ import '../app_state.dart';
 import 'package:brawler_core/game/kiosk.dart';
 import '../net/omni_node.dart';
 import 'brawler_ui.dart';
+import 'share_app_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -360,6 +361,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: BrawlerColors.panel,
             textColor: BrawlerColors.red,
             onPressed: _resetData,
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Share app',
+            style: TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Hand OmniBrawler straight to the phone next to you by QR code '
+            'or Quick Share - no store, no download link.',
+            style: TextStyle(color: Colors.white54, fontSize: 12),
+          ),
+          const SizedBox(height: 6),
+          BigButton(
+            'SHARE APP',
+            icon: Icons.qr_code_2,
+            color: BrawlerColors.panel,
+            textColor: Colors.white,
+            onPressed: () =>
+                pushNamedPage<void>(Routes.shareApp, const ShareAppScreen()),
           ),
           const SizedBox(height: 16),
           const Text('Demo-day mode', style: TextStyle(color: Colors.white70)),

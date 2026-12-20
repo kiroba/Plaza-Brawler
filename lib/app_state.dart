@@ -46,6 +46,7 @@ class Routes {
   static const teamConfirm = 'team_confirm';
   static const teamFight = 'team_fight';
   static const teamQr = 'team_qr';
+  static const shareApp = 'share_app';
 
   /// Plain dark page under every Arcade / Quick Fight step (screens/brawler_ui.dart FlowBackdrop).
   static const flow = 'flow';
