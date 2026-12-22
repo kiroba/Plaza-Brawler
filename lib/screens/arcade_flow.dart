@@ -589,7 +589,11 @@ class ArcadeFlow {
           VersusSplash(
             p1: player,
             p2: opponents.first,
-            subtitle: run.isBossWave ? 'BOSS FIGHT' : 'WAVE ${run.wave}',
+            subtitle: run.isBossWave
+                ? 'BOSS FIGHT'
+                : run.lastRefillAmount > 0
+                    ? 'WAVE ${run.wave}  •  +${run.lastRefillAmount} HP'
+                    : 'WAVE ${run.wave}',
           ),
         );
         if (go != true || session != _session) return;
@@ -614,7 +618,9 @@ class ArcadeFlow {
           for (var i = 0; i < opponents.length; i++) {
             run.onOpponentKo();
           }
-          run.onWaveCleared();
+          // HP carries into the next wave plus the 25% wave-clear
+          // refill (standing player only; down/revive rule unchanged).
+          run.onWaveCleared(remainingHp: out.playerHp);
         } else {
           // Player down. 1P ends the run; in 2P the run ends only when
           // both are down — but with no partner link yet the partner

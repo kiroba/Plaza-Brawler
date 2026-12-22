@@ -96,7 +96,17 @@ class FightConfig {
 class FightOutcome {
   final bool playerWon;
   final Map<String, dynamic> summary;
-  const FightOutcome({required this.playerWon, required this.summary});
+
+  /// Local player's HP / max HP at fight end. Endless carries this into
+  /// the next wave (plus the wave-clear refill); other modes ignore it.
+  final int playerHp;
+  final int playerMaxHp;
+  const FightOutcome({
+    required this.playerWon,
+    required this.summary,
+    this.playerHp = 0,
+    this.playerMaxHp = 0,
+  });
 }
 
 class FighterScreen extends StatefulWidget {
@@ -171,6 +181,15 @@ class _FighterScreenState extends State<FighterScreen>
     _pad.onActivity = appState.kiosk.noteActivity;
     _padBridge.start();
     _engine = _newEngine(_cfg);
+    // Visible refill pop at the wave transition: "+N HP" over the fight
+    // start when the wave-clear refill actually healed something.
+    final refill =
+        _cfg.mode == 'endless' ? (_cfg.endless?.lastRefillAmount ?? 0) : 0;
+    if (refill > 0) {
+      _bannerText = '+$refill HP';
+      _bannerColor = const Color(0xFF69F0AE);
+      _bannerFrames = 110;
+    }
     _loadSprites(_cfg);
     _loadStage(_cfg);
     final lockstep = _cfg.lockstep;
@@ -264,6 +283,13 @@ class _FighterScreenState extends State<FighterScreen>
       seed: c.seed,
       mode: c.mode,
     );
+    // Endless: HP carries across waves. Wave 1 starts full; later waves
+    // start at the HP left standing last wave plus the refill the run
+    // already applied (EndlessRun.onWaveCleared). Endless only — every
+    // other mode starts full, as before.
+    if (c.mode == 'endless' && c.endless?.playerHp != null) {
+      engine.p1.hp = c.endless!.playerHp!.clamp(0, engine.p1.maxHp);
+    }
     // Endless wave 2+ has more than one opponent on screen: the extras
     // the flow passed in fight with CPU brains at the run's difficulty
     // and scaling. Without them a wave would play as a plain 1v1.
@@ -510,6 +536,8 @@ class _FighterScreenState extends State<FighterScreen>
       FightOutcome(
         playerWon: _engine.matchWinner == _cfg.localSide,
         summary: _engine.summary(),
+        playerHp: _localFighter.hp,
+        playerMaxHp: _localFighter.maxHp,
       ),
     );
   }

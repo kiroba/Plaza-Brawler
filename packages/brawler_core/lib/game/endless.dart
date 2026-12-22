@@ -42,6 +42,21 @@ class EndlessTuning {
   /// Pickup: walk over the item, within 30 px, grounded.
   static const double pickupRange = 30;
 
+  /// Wave-clear refill (Kiro, Dec 22, 2026): a standing player regains
+  /// 25% of max HP between Endless waves, capped at full. HP otherwise
+  /// carries across waves — the refill is the only between-wave heal.
+  static const double waveClearRefillFraction = 0.25;
+
+  /// HP after the wave-clear refill. A downed player (0 HP) gets nothing:
+  /// the co-op revive rule (back at 50% when the partner completes the
+  /// wave) is unchanged and lives outside this refill.
+  static int hpAfterWaveClearRefill(int currentHp, int maxHp) {
+    if (currentHp <= 0 || maxHp <= 0) return currentHp < 0 ? 0 : currentHp;
+    final refill = (maxHp * waveClearRefillFraction).round();
+    final healed = currentHp + refill;
+    return healed > maxHp ? maxHp : healed;
+  }
+
   /// CPU difficulty for a wave: 0.25 rising 0.05 per wave, capped at 0.9;
   /// the boss is always 1.0.
   static double difficultyForWave(int wave, {bool boss = false}) {
@@ -106,6 +121,15 @@ class EndlessRun {
 
   /// True once the run is over (player down in 1P; both down in 2P).
   bool finished = false;
+
+  /// Player HP carried into the next wave (null = fresh run, full HP).
+  /// Set by [onWaveCleared] from the HP left standing at wave end, plus
+  /// the wave-clear refill. The fight screen starts P1 at this HP.
+  int? playerHp;
+
+  /// HP actually regained at the last wave clear (0 when already full),
+  /// so the transition can show a visible "+HP" pop.
+  int lastRefillAmount = 0;
 
   /// Signs of the previous wave's opponents, so the next wave varies the
   /// mix instead of repeating the same fighters.
@@ -191,8 +215,17 @@ class EndlessRun {
     return def;
   }
 
-  /// Call when a wave is cleared: the next wave begins.
-  void onWaveCleared() {
+  /// Call when a wave is cleared: the next wave begins. [remainingHp] is
+  /// the standing player's HP at wave end; it carries into the next wave
+  /// plus the 25% refill (capped). Omitting it keeps the legacy behaviour
+  /// (no carry recorded).
+  void onWaveCleared({int? remainingHp}) {
+    if (remainingHp != null) {
+      final maxHp = player.stats.maxHp;
+      final healed = EndlessTuning.hpAfterWaveClearRefill(remainingHp, maxHp);
+      lastRefillAmount = healed - remainingHp;
+      playerHp = healed;
+    }
     wavesCleared++;
     wave++;
   }
