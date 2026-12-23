@@ -9,14 +9,17 @@ import 'package:brawler_core/game/records.dart';
 class HighScoreRepo {
   final Future<Database> Function() _open;
   HighScoreRepo({Future<Database> Function()? open})
-    : _open = open ?? (() => BrawlerDb.open());
+      : _open = open ?? (() => BrawlerDb.open());
 
-  /// Top 10, best first. Never throws (empty on error).
-  Future<List<HighScoreEntry>> top() async {
+  /// Top 10 of one board ([mode]: 'arcade' or 'endless'), best first.
+  /// Never throws (empty on error).
+  Future<List<HighScoreEntry>> top({String mode = 'arcade'}) async {
     try {
       final db = await _open();
       final rows = await db.query(
         'high_scores',
+        where: 'mode = ?',
+        whereArgs: [mode],
         orderBy: 'score DESC, ts ASC',
         limit: HighScoreRules.keep,
       );
@@ -26,8 +29,8 @@ class HighScoreRepo {
     }
   }
 
-  Future<bool> qualifies(int score) async =>
-      HighScoreRules.qualifies(score, await top());
+  Future<bool> qualifies(int score, {String mode = 'arcade'}) async =>
+      HighScoreRules.qualifies(score, await top(mode: mode));
 
   /// Saves a score and trims the table to the top 10. Returns the stored entry's rank (1-based) or 0.
   Future<int> add(HighScoreEntry e) async {
@@ -39,10 +42,16 @@ class HighScoreRepo {
         sign: e.sign,
         reached: e.reached,
         ts: e.ts,
+        mode: e.mode,
       );
       final id = await db.insert('high_scores', clean.toRow());
+      // Trim only this entry's board; the other board keeps its top 10.
       final all = [
-        for (final r in await db.query('high_scores'))
+        for (final r in await db.query(
+          'high_scores',
+          where: 'mode = ?',
+          whereArgs: [clean.mode],
+        ))
           HighScoreEntry.fromRow(r),
       ];
       final keep = HighScoreRules.rank(all);
@@ -50,8 +59,9 @@ class HighScoreRepo {
       if (keepIds.isNotEmpty) {
         await db.delete(
           'high_scores',
-          where: 'id NOT IN (${List.filled(keepIds.length, '?').join(',')})',
-          whereArgs: keepIds,
+          where:
+              'mode = ? AND id NOT IN (${List.filled(keepIds.length, '?').join(',')})',
+          whereArgs: [clean.mode, ...keepIds],
         );
       }
       final rank = keep.indexWhere((x) => x.id == id);
