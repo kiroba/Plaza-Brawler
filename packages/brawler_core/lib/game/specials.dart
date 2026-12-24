@@ -6,6 +6,8 @@
 // Quake Stomp reading of "can't be blocked while jumping": the shockwave also hits airborne
 // fighters (up to 120 px high) and an airborne fighter can't block; grounded blockers still
 // block it (chip).
+import 'dart:math' as math;
+
 import 'moves.dart';
 
 enum SpecialKind {
@@ -498,4 +500,50 @@ class Specials {
     'all' => 0xFFFFD54F,
     _ => 0xFFFFFFFF,
   };
+
+  /// Projectile tint for a firing fighter (Kiro, Dec 22, 2026: match the
+  /// fighter, "just a little bit off and brighter like it is"). Derived
+  /// from the fighter's [primary] ARGB: hue rotated +14 degrees and
+  /// lightness lifted toward bright energy, saturation kept vivid, so the
+  /// blast reads as the fighter's own colour thrown — not a flat copy of
+  /// the body and not the generic element colour.
+  static int projectileColorOf(int primary) {
+    final r = ((primary >> 16) & 0xFF) / 255;
+    final g = ((primary >> 8) & 0xFF) / 255;
+    final b = (primary & 0xFF) / 255;
+    final maxC = math.max(r, math.max(g, b));
+    final minC = math.min(r, math.min(g, b));
+    final l = (maxC + minC) / 2;
+    var h = 0.0;
+    var sat = 0.0;
+    if (maxC != minC) {
+      final d = maxC - minC;
+      sat = l > 0.5 ? d / (2 - maxC - minC) : d / (maxC + minC);
+      if (maxC == r) {
+        h = (g - b) / d + (g < b ? 6 : 0);
+      } else if (maxC == g) {
+        h = (b - r) / d + 2;
+      } else {
+        h = (r - g) / d + 4;
+      }
+      h *= 60;
+    }
+    h = (h + 14) % 360;
+    sat = math.max(sat, 0.72).clamp(0.0, 1.0);
+    final light = (l + 0.16).clamp(0.54, 0.72);
+    // Textbook HSL->RGB.
+    final c = (1 - (2 * light - 1).abs()) * sat;
+    final x = c * (1 - ((h / 60) % 2 - 1).abs());
+    final m = light - c / 2;
+    final (rr, gg, bb) = switch (h) {
+      < 60 => (c, x, 0.0),
+      < 120 => (x, c, 0.0),
+      < 180 => (0.0, c, x),
+      < 240 => (0.0, x, c),
+      < 300 => (x, 0.0, c),
+      _ => (c, 0.0, x),
+    };
+    int byte(double v) => ((v + m) * 255).round().clamp(0, 255);
+    return 0xFF000000 | (byte(rr) << 16) | (byte(gg) << 8) | byte(bb);
+  }
 }

@@ -95,7 +95,11 @@ class ArenaPainter extends CustomPainter {
     }
     for (final p in engine.projectiles) {
       final def = Specials.byId(p.specialId);
-      final color = Color(Specials.colorOf(def.element));
+      // Tint matches the FIRING fighter (slightly off + brighter), per
+      // Kiro Dec 22, 2026 — not the generic element colour.
+      final color = Color(
+        Specials.projectileColorOf(engine.fighterAt(p.owner).def.primary),
+      );
       if (def.kind == SpecialKind.groundCrack) {
         canvas.drawOval(
           Rect.fromCenter(
