@@ -105,6 +105,32 @@ void main() {
       expect(run.nextMinion(), isNull);
     });
 
+    test('wave-clear refill: +25% max HP, capped, carried to next wave', () {
+      final run = EndlessRun(seed: 7, player: _f('aries'));
+      final maxHp = run.player.stats.maxHp;
+      final refill = (maxHp * 0.25).round();
+      run.onWaveCleared(remainingHp: 10);
+      expect(run.playerHp, 10 + refill);
+      expect(run.lastRefillAmount, refill);
+      expect(run.wave, 2);
+      // Cap: nearly full heals only to full, pop shows actual amount.
+      run.onWaveCleared(remainingHp: maxHp - 1);
+      expect(run.playerHp, maxHp);
+      expect(run.lastRefillAmount, 1);
+      // Full HP: no refill, no pop.
+      run.onWaveCleared(remainingHp: maxHp);
+      expect(run.playerHp, maxHp);
+      expect(run.lastRefillAmount, 0);
+    });
+
+    test('downed player gets no refill (revive rule untouched)', () {
+      expect(EndlessTuning.hpAfterWaveClearRefill(0, 100), 0);
+      final run = EndlessRun(seed: 7, player: _f('aries'));
+      run.onWaveCleared(remainingHp: 0);
+      expect(run.playerHp, 0);
+      expect(run.lastRefillAmount, 0);
+    });
+
     test('onWaveCleared advances the wave', () {
       final run = EndlessRun(seed: 7, player: _f('aries'));
       run.onWaveCleared();
